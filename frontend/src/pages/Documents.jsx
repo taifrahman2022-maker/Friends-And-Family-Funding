@@ -1,145 +1,428 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, ReasonModal, Select, Table } from '../components/ui'
 import BulkUpload from '../components/BulkUpload'
-import { api, download } from '../services/api'
+import Lightbox from '../components/Lightbox'
+import { ErrorBox, Field, Loading, Modal, PageHeader, Select } from '../components/ui'
+import { api, apiUrl, download } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
-import { dateLabel, DOC_CATEGORIES, fileSize, labelOf } from '../utils/format'
+import { dateLabel, DOC_CATEGORIES, fileSize } from '../utils/format'
+
+const ext = (d) => (d.filename || d.url || '').split('.').pop().toLowerCase().slice(0, 4)
 
 export default function Documents() {
-  const { user, isFinance, isAdmin } = useAuth()
-  const [category, setCategory] = useState('')
-  const [folder, setFolder] = useState('')
-  const [bulk, setBulk] = useState(false)
-  const [archived, setArchived] = useState(false)
-  const qs = new URLSearchParams({ ...(category && { category }), ...(folder && { folder }), ...(archived && { archived: '1' }) }).toString()
-  const { data, error, loading, reload } = useApi(`/api/documents${qs ? `?${qs}` : ''}`)
+  const { isFinance, isAdmin } = useAuth()
+  const [folder, setFolder] = useState('') // '' = everything at the top level
   const folders = useApi('/api/documents/folders')
+  const qs = folder ? `?folder=${encodeURIComponent(folder)}&exact=1` : '?unfiled=1'
+  const docs = useApi(`/api/documents${qs}`)
+  const [links, setLinks] = useState({})
+  const [viewer, setViewer] = useState(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState(new Set())
+  const [modal, setModal] = useState(null) // upload | link | newFolder | deleteAll
+  const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null)
+
   const refresh = () => {
-    reload()
+    docs.reload()
     folders.reload()
   }
-  const [adding, setAdding] = useState(false)
-  const [archiving, setArchiving] = useState(null)
-  const [actionError, setActionError] = useState(null)
+
+  // signed addresses so pictures can show in <img> tags and the gallery
+  useEffect(() => {
+    const ids = (docs.data || []).filter((d) => d.source === 'upload').map((d) => d.id)
+    if (!ids.length) return setLinks({})
+    api.post('/api/documents/view-links', { ids }).then(setLinks).catch(() => setLinks({}))
+  }, [docs.data])
+
+  useEffect(() => {
+    setSelected(new Set())
+    setSelecting(false)
+  }, [folder])
+
+  const all = folders.data?.folders || []
+  const children = all.filter((f) => (folder ? f.folder.startsWith(folder + '/') && f.depth === folder.split('/').length : f.depth === 0))
+  const items = docs.data || []
+  const images = useMemo(
+    () =>
+      items
+        .filter((d) => d.is_image && links[d.id])
+        .map((d) => ({ id: d.id, title: d.title, folder: d.folder, filename: d.filename, full: apiUrl(links[d.id].full), thumb: apiUrl(links[d.id].thumb) })),
+    [items, links],
+  )
+  const crumbs = folder ? folder.split('/').map((p, i, arr) => [arr.slice(0, i + 1).join('/'), p]) : []
+  const current = all.find((f) => f.folder === folder)
+
+  async function act(fn, message) {
+    setError(null)
+    try {
+      const r = await fn()
+      setNotice(typeof message === 'function' ? message(r) : message)
+      refresh()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  function openFile(d) {
+    if (d.source === 'link') return window.open(d.url, '_blank', 'noopener')
+    if (d.is_image) {
+      const i = images.findIndex((x) => x.id === d.id)
+      if (i >= 0) return setViewer(i)
+    }
+    if (links[d.id] && ['pdf', 'txt', 'gif'].includes(ext(d))) return window.open(apiUrl(links[d.id].full), '_blank', 'noopener')
+    download(`/api/documents/${d.id}/download`, d.filename).catch(setError)
+  }
+
+  function toggle(id) {
+    const next = new Set(selected)
+    next.has(id) ? next.delete(id) : next.add(id)
+    setSelected(next)
+  }
 
   return (
     <>
       <PageHeader
         title="Documents"
-        subtitle="Agreements, receipts, statements and minutes. Files are private to logged-in members; 'Treasurer only' files are hidden from other members."
+        subtitle="One folder per member, plus any folders you need. Tap a photo to open the gallery."
         actions={
           <>
-            <button className="btn-secondary" onClick={() => setBulk(true)}>
-              Upload folder
+            {isFinance && (
+              <button className="btn-secondary" onClick={() => setModal('newFolder')}>
+                New folder
+              </button>
+            )}
+            <button className="btn-secondary" onClick={() => setModal('link')}>
+              Add link
             </button>
-            <button className="btn-primary" onClick={() => setAdding(true)}>
-              Add document
+            <button className="btn-primary" onClick={() => setModal('upload')}>
+              Upload {folder ? `to ${folder.split('/').pop()}` : 'files or folder'}
             </button>
           </>
         }
       />
       <DriveFolder canEdit={isAdmin} />
-      {folders.data?.folders.length > 0 && (
-        <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Folders">
-          {[['', 'All folders'], ...folders.data.folders.map((f) => [f.folder, `${f.folder} (${f.count})`])].map(([k, label]) => (
+      <ErrorBox error={error} />
+      {notice && (
+        <p className="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-[15px] text-brand-800 ring-1 ring-inset ring-brand-100">
+          {notice}{' '}
+          <button className="ml-2 text-sm underline" onClick={() => setNotice(null)}>
+            OK
+          </button>
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+        {/* folder list */}
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <div className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+            <FolderButton active={!folder} onClick={() => setFolder('')} label="All folders" count={null} />
+            {all.map((f) => (
+              <FolderButton
+                key={f.folder}
+                active={folder === f.folder}
+                onClick={() => setFolder(f.folder)}
+                label={f.folder.split('/').pop()}
+                depth={f.depth}
+                count={f.total}
+                member={Boolean(f.member_id)}
+              />
+            ))}
+          </div>
+          {isFinance && (
             <button
-              key={k || 'all'}
-              onClick={() => setFolder(k)}
-              className={`rounded-full px-3 py-1 text-sm ${folder === k ? 'bg-brand-700 text-white' : 'bg-white text-ink-soft ring-1 ring-brand-100 hover:ring-brand-300'}`}
+              className="mt-2 hidden w-full rounded-lg border-2 border-dashed border-brand-200 px-3 py-2 text-left text-sm text-brand-700 hover:border-brand-400 lg:block"
+              onClick={() =>
+                act(
+                  () => api.post('/api/documents/folders/members'),
+                  (r) => (r.created.length ? `Created ${r.created.length} member folder${r.created.length === 1 ? '' : 's'}.` : 'Every member already has a folder.'),
+                )
+              }
             >
-              {label}
+              + Create a folder for each member
             </button>
-          ))}
-        </div>
-      )}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="w-56">
-          <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[['', 'All categories'], ...DOC_CATEGORIES]} />
-        </div>
-        <label className="flex items-center gap-2 text-sm text-ink-soft">
-          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
-        </label>
-        {folders.data && <span className="ml-auto text-sm text-ink-faint">Uploads use {fileSize(folders.data.storage_used_bytes) || '0 KB'}</span>}
-      </div>
-      <ErrorBox error={error || actionError} />
-      {loading && !data ? (
-        <Loading />
-      ) : (
-        <Table head={['Document', 'Category', 'Linked to', 'Date', 'Added by', '']} empty="No documents yet.">
-          {(data || []).map((d) => (
-            <tr key={d.id}>
-              <td className="td">
-                {d.source === 'link' ? (
-                  <a href={d.url} target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
-                    {d.title} ↗
-                  </a>
-                ) : (
-                  <button
-                    className="font-medium text-brand-600 hover:underline"
-                    onClick={() => download(`/api/documents/${d.id}/download`, d.filename).catch(setActionError)}
-                  >
-                    {d.title}
+          )}
+          {folders.data && (
+            <p className="mt-3 hidden text-[13px] text-ink-faint lg:block">
+              Uploads use {fileSize(folders.data.storage_used_bytes) || '0 KB'}. Up to {folders.data.max_upload_mb} MB per file.
+            </p>
+          )}
+        </aside>
+
+        {/* folder contents */}
+        <section className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <nav className="flex flex-wrap items-center gap-1 text-[15px]" aria-label="Folder path">
+              <button className={folder ? 'text-brand-600 hover:underline' : 'font-semibold'} onClick={() => setFolder('')}>
+                All folders
+              </button>
+              {crumbs.map(([path, name]) => (
+                <span key={path} className="flex items-center gap-1">
+                  <span className="text-ink-faint">/</span>
+                  <button className={path === folder ? 'font-semibold' : 'text-brand-600 hover:underline'} onClick={() => setFolder(path)}>
+                    {name}
                   </button>
-                )}
-                <div className="text-xs text-ink-faint">
-                  {d.folder && <span className="mr-1 text-brand-600">{d.folder} /</span>}
-                  {d.source === 'link' ? 'Link' : `${d.filename}, ${fileSize(d.size_bytes)}`}
-                  {d.visibility === 'finance' && (
-                    <span className="ml-2">
-                      <Badge kind="pending">Treasurer only</Badge>
+                </span>
+              ))}
+            </nav>
+            <div className="flex flex-wrap gap-2">
+              {isAdmin && items.length > 0 && (
+                <button className="btn-secondary px-2.5 py-1 text-sm" onClick={() => setSelecting(!selecting)}>
+                  {selecting ? 'Cancel' : 'Select'}
+                </button>
+              )}
+              {isAdmin && selecting && selected.size > 0 && (
+                <button
+                  className="btn-danger px-2.5 py-1 text-sm"
+                  onClick={() =>
+                    window.confirm(`Delete ${selected.size} file${selected.size === 1 ? '' : 's'} permanently? This cannot be undone.`) &&
+                    act(() => api.post('/api/documents/delete', { ids: [...selected] }), (r) => `Deleted ${r.deleted} file${r.deleted === 1 ? '' : 's'}.${r.kept ? ` ${r.kept} payment receipt(s) were kept.` : ''}`)
+                  }
+                >
+                  Delete {selected.size}
+                </button>
+              )}
+              {isAdmin && folder && current && (
+                <button
+                  className="btn-secondary border-flag-500/40 px-2.5 py-1 text-sm text-flag-700 hover:bg-flag-50"
+                  onClick={() =>
+                    window.confirm(`Delete the folder "${folder}" and all ${current.total} file(s) in it? This cannot be undone.`) &&
+                    act(
+                      () => api.delete(`/api/documents/folders?name=${encodeURIComponent(folder)}`),
+                      (r) => {
+                        setFolder(folder.split('/').slice(0, -1).join('/'))
+                        return `Folder deleted with ${r.deleted} file${r.deleted === 1 ? '' : 's'}.${r.kept ? ` ${r.kept} payment receipt(s) were kept.` : ''}`
+                      },
+                    )
+                  }
+                >
+                  Delete folder
+                </button>
+              )}
+            </div>
+          </div>
+
+          {children.length > 0 && (
+            <ul className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {children.map((f) => (
+                <li key={f.folder}>
+                  <button onClick={() => setFolder(f.folder)} className="card flex w-full items-center gap-3 text-left hover:border-brand-300">
+                    <FolderIcon member={Boolean(f.member_id)} />
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-brand-800">{f.folder.split('/').pop()}</span>
+                      <span className="text-[13px] text-ink-faint">
+                        {f.total} file{f.total === 1 ? '' : 's'}
+                      </span>
                     </span>
-                  )}
-                </div>
-              </td>
-              <td className="td">{labelOf(DOC_CATEGORIES, d.category)}</td>
-              <td className="td text-xs">
-                {d.member_name && <div>{d.member_name}</div>}
-                {d.investment_id && <Link className="text-brand-600 underline" to={`/investments/${d.investment_id}`}>{d.investment_name}</Link>}
-                {d.meeting_id && <Link className="text-brand-600 underline" to={`/meetings/${d.meeting_id}`}>{d.meeting_title}</Link>}
-                {!d.member_name && !d.investment_id && !d.meeting_id && '—'}
-              </td>
-              <td className="td">{dateLabel(d.document_date || d.created_at)}</td>
-              <td className="td">{d.uploaded_by}</td>
-              <td className="td text-right">
-                {!d.archived && (isFinance || d.uploaded_by === user.member_name) && (
-                  <button className="btn-secondary px-2 py-1" onClick={() => setArchiving(d)}>
-                    Archive
                   </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </Table>
-      )}
-      {bulk && <BulkUpload onClose={() => setBulk(false)} onDone={refresh} />}
-      {adding && (
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {docs.loading && !docs.data ? (
+            <Loading />
+          ) : items.length === 0 ? (
+            children.length === 0 && (
+              <div className="rounded-xl border-2 border-dashed border-brand-200 bg-white/60 p-8 text-center">
+                <p className="text-[17px] font-semibold text-brand-800">{folder ? 'This folder is empty' : 'No documents yet'}</p>
+                <p className="mt-1 text-[15px] text-ink-soft">
+                  {isFinance && !folder ? 'Start by creating a folder for each member, then upload into them.' : 'Upload photos, PDFs or a whole Google Drive folder.'}
+                </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {isFinance && !folder && (
+                    <button className="btn-secondary" onClick={() => act(() => api.post('/api/documents/folders/members'), (r) => `Created ${r.created.length} member folders.`)}>
+                      Create member folders
+                    </button>
+                  )}
+                  <button className="btn-primary" onClick={() => setModal('upload')}>
+                    Upload here
+                  </button>
+                </div>
+              </div>
+            )
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {items.map((d) => (
+                <li key={d.id} className="relative">
+                  {selecting && (
+                    <input
+                      type="checkbox"
+                      className="absolute left-2 top-2 z-10 h-5 w-5 accent-flag-500"
+                      checked={selected.has(d.id)}
+                      onChange={() => toggle(d.id)}
+                      aria-label={`Select ${d.title}`}
+                    />
+                  )}
+                  <button
+                    onClick={() => (selecting ? toggle(d.id) : openFile(d))}
+                    className={`group block w-full overflow-hidden rounded-xl border bg-white text-left shadow-card transition-colors ${selected.has(d.id) ? 'border-flag-500 ring-2 ring-flag-500/30' : 'border-brand-100 hover:border-brand-300'}`}
+                  >
+                    <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-brand-50">
+                      {d.is_image && links[d.id] ? (
+                        <img src={apiUrl(links[d.id].thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]" />
+                      ) : (
+                        <span className="rounded-lg bg-white px-3 py-2 text-lg font-bold uppercase text-brand-700 ring-1 ring-brand-100">
+                          {d.source === 'link' ? 'Link' : ext(d)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="px-3 py-2">
+                      <div className="truncate text-[15px] font-medium text-ink" title={d.title}>
+                        {d.title}
+                      </div>
+                      <div className="text-[13px] text-ink-faint">
+                        {d.source === 'link' ? 'Opens in a new tab' : fileSize(d.size_bytes)}
+                        {d.visibility === 'finance' && ', treasurer and admins only'}
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {isAdmin && (
+            <div className="mt-10">
+              <div className="stitch mb-4" />
+              <button className="text-sm text-flag-700 underline-offset-2 hover:underline" onClick={() => setModal('deleteAll')}>
+                Delete all documents…
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {viewer !== null && images.length > 0 && <Lightbox items={images} index={viewer} onIndex={setViewer} onClose={() => setViewer(null)} />}
+      {modal === 'upload' && <BulkUpload baseFolder={folder} maxMb={folders.data?.max_upload_mb || 50} onClose={() => setModal(null)} onDone={refresh} />}
+      {modal === 'link' && (
         <AddDocument
-          onClose={() => setAdding(false)}
+          linkOnly
+          preset={folder ? { folder } : {}}
+          onClose={() => setModal(null)}
           onSaved={() => {
-            setAdding(false)
-            reload()
+            setModal(null)
+            refresh()
           }}
         />
       )}
-      {archiving && (
-        <ReasonModal
-          title={`Archive "${archiving.title}"`}
-          confirmLabel="Archive"
-          onClose={() => setArchiving(null)}
-          onSubmit={async (reason) => {
-            try {
-              await api.post(`/api/documents/${archiving.id}/archive`, { reason })
-              reload()
-            } catch (err) {
-              setActionError(err)
-            }
-            setArchiving(null)
+      {modal === 'newFolder' && (
+        <NewFolder
+          parent={folder}
+          onClose={() => setModal(null)}
+          onSaved={(name) => {
+            setModal(null)
+            refresh()
+            setFolder(name)
+          }}
+        />
+      )}
+      {modal === 'deleteAll' && (
+        <DeleteAll
+          onClose={() => setModal(null)}
+          onDone={(r) => {
+            setModal(null)
+            setFolder('')
+            setNotice(`Deleted ${r.deleted} file${r.deleted === 1 ? '' : 's'}.${r.kept ? ` ${r.kept} payment receipt(s) attached to payments were kept.` : ''}`)
+            refresh()
           }}
         />
       )}
     </>
+  )
+}
+
+function FolderIcon({ member }) {
+  return (
+    <svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true" className="shrink-0">
+      <path d="M2 5a3 3 0 0 1 3-3h8l3 3h13a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill={member ? '#145E42' : '#A9D0BB'} />
+      <path d="M5 11h24" stroke={member ? '#E3A13A' : '#FFFFFF'} strokeWidth="1.6" strokeDasharray="3 2.4" />
+    </svg>
+  )
+}
+
+function FolderButton({ active, onClick, label, count, depth = 0, member }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{ paddingLeft: `${0.75 + depth * 0.9}rem` }}
+      className={`flex shrink-0 items-center justify-between gap-2 rounded-lg py-2 pr-3 text-left text-[15px] lg:w-full ${
+        active ? 'bg-brand-700 font-semibold text-white' : 'bg-white text-ink ring-1 ring-brand-100 hover:ring-brand-300 lg:bg-transparent lg:ring-0 lg:hover:bg-white'
+      }`}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {member && <span className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-marigold-400' : 'bg-brand-600'}`} aria-label="member folder" />}
+        <span className="truncate">{label}</span>
+      </span>
+      {count !== null && <span className={`text-[13px] ${active ? 'text-brand-100' : 'text-ink-faint'}`}>{count}</span>}
+    </button>
+  )
+}
+
+function NewFolder({ parent, onClose, onSaved }) {
+  const [error, setError] = useState(null)
+  async function save(e) {
+    e.preventDefault()
+    const name = new FormData(e.currentTarget).get('name').trim()
+    const full = [parent, name].filter(Boolean).join('/')
+    try {
+      await api.post('/api/documents/folders', { name: full })
+      onSaved(full)
+    } catch (err) {
+      setError(err)
+    }
+  }
+  return (
+    <Modal title={parent ? `New folder inside ${parent}` : 'New folder'} onClose={onClose}>
+      <ErrorBox error={error} />
+      <form onSubmit={save}>
+        <Field label="Folder name">
+          <input name="name" className="input" placeholder="e.g. Bank statements" maxLength={120} autoFocus required />
+        </Field>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary">Create folder</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function DeleteAll({ onClose, onDone }) {
+  const [text, setText] = useState('')
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  async function go() {
+    setBusy(true)
+    try {
+      onDone(await api.post('/api/documents/delete', { all: true, confirm: text }))
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title="Delete all documents" onClose={onClose}>
+      <ErrorBox error={error} />
+      <p className="mb-3 text-[15px] text-ink-soft">
+        This permanently removes every uploaded file and link, and all folders. It cannot be undone. Photos attached to payments are kept so the payment records still have their proof. Your Google Drive is not touched.
+      </p>
+      <Field label="Type DELETE to confirm">
+        <input className="input font-mono" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+      </Field>
+      <div className="flex justify-end gap-2">
+        <button className="btn-secondary" onClick={onClose}>
+          Cancel
+        </button>
+        <button className="btn-danger" disabled={text !== 'DELETE' || busy} onClick={go}>
+          {busy ? 'Deleting…' : 'Delete everything'}
+        </button>
+      </div>
+    </Modal>
   )
 }
 
@@ -225,8 +508,8 @@ function DriveFolder({ canEdit }) {
   )
 }
 
-export function AddDocument({ onClose, onSaved, preset = {} }) {
-  const [source, setSource] = useState('upload')
+export function AddDocument({ onClose, onSaved, preset = {}, linkOnly = false }) {
+  const [source, setSource] = useState(linkOnly ? 'link' : 'upload')
   const [error, setError] = useState(null)
   const [dupe, setDupe] = useState(false)
   const investments = useApi('/api/investments')
@@ -253,9 +536,10 @@ export function AddDocument({ onClose, onSaved, preset = {} }) {
   }
 
   return (
-    <Modal title="Add document" onClose={onClose}>
+    <Modal title={linkOnly ? `Add a link${preset.folder ? ` to ${preset.folder}` : ''}` : 'Add document'} onClose={onClose}>
       <ErrorBox error={error} />
       <form onSubmit={onSubmit}>
+        {!linkOnly && (
         <div className="mb-3 grid grid-cols-2 gap-2">
           {[
             ['upload', 'Upload a file'],
@@ -271,8 +555,9 @@ export function AddDocument({ onClose, onSaved, preset = {} }) {
             </button>
           ))}
         </div>
+        )}
         {source === 'upload' ? (
-          <Field label="File" hint="PDF, image, Word, Excel, CSV or text. Up to 5 MB; bigger files go on Google Drive.">
+          <Field label="File" hint="PDF, photo, Word, Excel, PowerPoint, CSV or text. Up to 50 MB; bigger files stay in Google Drive.">
             <input name="file" type="file" className="input" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.docx,.xlsx,.csv,.txt" required />
           </Field>
         ) : (

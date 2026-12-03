@@ -3,12 +3,13 @@ import { api } from '../services/api'
 import { DOC_CATEGORIES, fileSize } from '../utils/format'
 import { ErrorBox, Field, Modal, Select } from './ui'
 
-const ALLOWED = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'docx', 'xlsx', 'csv', 'txt']
-const MAX = 5 * 1024 * 1024
+const ALLOWED = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'gif', 'docx', 'xlsx', 'pptx', 'doc', 'xls', 'csv', 'txt']
 const MIME = {
   pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', txt: 'text/plain',
+  gif: 'image/gif', doc: 'application/msword', xls: 'application/vnd.ms-excel',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 }
 const ext = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '')
 const titleOf = (name) => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim()
@@ -20,20 +21,24 @@ const cleanFolder = (path) =>
     .map((p, i) => (i === 0 ? p.replace(/-\d{8}T\d{6}Z-\d{3}$/, '') : p))
     .join('/')
 
-function classify(items) {
+function classify(items, maxMb) {
+  const MAX = maxMb * 1024 * 1024
   return items.map((it) => {
     const e = ext(it.name)
     let problem = null
     if (it.name.startsWith('.') || it.name === 'desktop.ini') problem = 'system file'
     else if (!ALLOWED.includes(e)) problem = `.${e || '?'} files aren't accepted`
-    else if (it.size > MAX) problem = `${fileSize(it.size)}: over 5 MB, keep it in Drive`
+    else if (it.size > MAX) problem = `${fileSize(it.size)}: over ${maxMb} MB, keep it in Drive`
     return { ...it, problem, state: problem ? 'skipped' : 'ready' }
   })
 }
 
 // Upload a whole Google Drive folder: its downloaded .zip, a folder from the computer, or many files.
-export default function BulkUpload({ onClose, onDone }) {
+// Files land in `baseFolder` (the folder you're in). A Drive zip usually wraps everything in one top
+// folder; skipping it makes the member sub-folders become folders of their own.
+export default function BulkUpload({ onClose, onDone, baseFolder = '', maxMb = 50 }) {
   const [items, setItems] = useState([])
+  const [skipTop, setSkipTop] = useState(true)
   const [reading, setReading] = useState(false)
   const [running, setRunning] = useState(false)
   const [finished, setFinished] = useState(false)
@@ -54,7 +59,7 @@ export default function BulkUpload({ onClose, onDone }) {
         const name = parts.pop()
         out.push({ name, folder: cleanFolder(parts.join('/')), size: entry._data?.uncompressedSize ?? 0, entry })
       })
-      setItems(classify(out))
+      setItems(classify(out, maxMb))
     } catch {
       setError(new Error("That zip file couldn't be opened. Download the folder from Google Drive again and retry."))
     } finally {
@@ -69,7 +74,7 @@ export default function BulkUpload({ onClose, onDone }) {
       parts.pop()
       return { name: f.name, folder: cleanFolder(parts.join('/')), size: f.size, file: f }
     })
-    setItems(classify(out))
+    setItems(classify(out, maxMb))
   }
 
   async function uploadOne(it) {
@@ -83,7 +88,8 @@ export default function BulkUpload({ onClose, onDone }) {
     fd.set('title', titleOf(it.name) || it.name)
     fd.set('category', category)
     fd.set('visibility', visibility)
-    if (it.folder) fd.set('folder', it.folder)
+    const target = targetFolder(it.folder)
+    if (target) fd.set('folder', target)
     try {
       await api.upload('/api/documents', fd)
       return { state: 'done' }
@@ -110,6 +116,14 @@ export default function BulkUpload({ onClose, onDone }) {
     onDone?.()
   }
 
+  const tops = [...new Set(items.filter((x) => x.state !== 'skipped').map((x) => (x.folder || '').split('/')[0]))]
+  const singleTop = tops.length === 1 && tops[0] ? tops[0] : null
+  function targetFolder(folder) {
+    let rel = folder || ''
+    if (skipTop && singleTop) rel = rel.split('/').slice(1).join('/')
+    return [baseFolder, rel].filter(Boolean).join('/')
+  }
+
   const count = (s) => items.filter((x) => x.state === s).length
   const ready = count('ready')
   const total = items.filter((x) => x.state !== 'skipped').length
@@ -117,12 +131,13 @@ export default function BulkUpload({ onClose, onDone }) {
   const folders = [...new Set(items.filter((x) => x.state !== 'skipped').map((x) => x.folder || 'No folder'))]
 
   return (
-    <Modal title="Upload a folder" onClose={running ? () => {} : onClose}>
+    <Modal title={baseFolder ? `Upload to ${baseFolder}` : 'Upload files or a folder'} onClose={running ? () => {} : onClose}>
       <ErrorBox error={error} />
       {items.length === 0 ? (
         <>
           <p className="mb-4 text-[15px] text-ink-soft">
-            In Google Drive, right-click your folder and choose <b>Download</b>. Google gives you a <b>.zip</b> file. Choose it below. Folder names are kept.
+            In Google Drive, right-click your folder and choose <b>Download</b>. Google gives you a <b>.zip</b> file. Choose it below. Folder names are kept
+            {baseFolder ? <>, inside <b>{baseFolder}</b></> : ''}. Up to {maxMb} MB per file.
           </p>
           <div className="grid gap-2">
             <label className="btn-primary cursor-pointer py-3 text-base">
@@ -145,6 +160,15 @@ export default function BulkUpload({ onClose, onDone }) {
             Found <b>{items.length}</b> files in {folders.length} folder{folders.length === 1 ? '' : 's'}. <b>{total}</b> can be uploaded
             {count('skipped') > 0 && `, ${count('skipped')} will be skipped`}.
           </p>
+          {!running && !finished && singleTop && (
+            <label className="mb-3 flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-ink">
+              <input type="checkbox" className="mt-1" checked={skipTop} onChange={(e) => setSkipTop(e.target.checked)} />
+              <span>
+                Skip the outer folder <b>{singleTop}</b>, so the folders inside it (for example one per member) become their own folders
+                {baseFolder ? ` inside ${baseFolder}` : ''}.
+              </span>
+            </label>
+          )}
           {!running && !finished && (
             <div className="grid grid-cols-2 gap-3">
               <Field label="Category for all">
@@ -170,7 +194,7 @@ export default function BulkUpload({ onClose, onDone }) {
             {items.map((it, i) => (
               <li key={i} className="flex items-center justify-between gap-3 px-3 py-1.5">
                 <span className="min-w-0 truncate">
-                  {it.folder && <span className="text-ink-faint">{it.folder}/</span>}
+                  {targetFolder(it.folder) && <span className="text-ink-faint">{targetFolder(it.folder)}/</span>}
                   {it.name}
                 </span>
                 <span

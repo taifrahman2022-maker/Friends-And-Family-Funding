@@ -23,7 +23,10 @@
 - **Members → Add member**: either send a registration link or create the login with a temporary password.
 - **Admin**: change roles, disable accounts, reset passwords, add a new contribution rule from a future month, and read the audit trail.
 
-## Bringing documents over from Google Drive
-1. In Google Drive, right-click the folder → **Download**. Google makes a .zip file (Docs and Sheets become Word and Excel files).
-2. On the site: **Documents → Upload folder → Choose the .zip from Google Drive**.
-3. Check the list, pick a category and who can see them, then **Upload**. Folder names are kept, files over 5 MB and unsupported types are skipped, and files already uploaded are not added twice.
+## Documents: member folders and the photo gallery
+- **Create a folder for each member** (Documents, left side) makes one folder per member, named after them. **New folder** adds any other folder, also inside a folder.
+- **Upload** puts files into the folder you are looking at. Choose photos, files, a folder from the computer, or the **.zip** Google Drive gives you when you right-click a folder → Download.
+- If the zip has one outer folder (for example "Member files") with a folder per member inside, keep **Skip the outer folder** ticked: each member's documents go straight into their folder.
+- Tap a photo to open the gallery. Swipe (or use the arrow keys) to move through the folder's photos; PDFs open in a new tab.
+- Admins can **Select** files and delete them, **Delete folder** (with everything inside), or **Delete all documents**. Deleting is permanent. Photos attached to payments are always kept.
+- Up to 50 MB per file. Keep videos and very large files in Google Drive and use **Add link**.

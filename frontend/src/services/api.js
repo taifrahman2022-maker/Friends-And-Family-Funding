@@ -2,6 +2,9 @@
 // when the browser is closed.
 
 const BASE = import.meta.env.VITE_API_URL || ''
+
+// Full address of an API path, for <img src> and links that open outside fetch().
+export const apiUrl = (path) => `${BASE}${path}`
 const TOKEN_KEY = 'faff_token'
 
 export const tokenStore = {
@@ -40,6 +43,7 @@ export const api = {
   post: (p, b = {}) => request('POST', p, b),
   patch: (p, b = {}) => request('PATCH', p, b),
   put: (p, b = {}) => request('PUT', p, b),
+  delete: (p) => request('DELETE', p),
   upload: (p, formData) => request('POST', p, formData),
 }
 
