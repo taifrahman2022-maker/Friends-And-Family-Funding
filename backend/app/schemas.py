@@ -283,3 +283,17 @@ class AttendanceSchema(StrictSchema):
 class ReminderSchema(StrictSchema):
     kind = fields.String(required=True, validate=validate.OneOf(["dues", "booster"]))
     email = fields.Boolean(load_default=False)
+
+
+class PaymentEditSchema(Schema):
+    """Correcting a recorded payment. Missing fields stay as they are. Form fields arrive as strings."""
+    member_id = fields.Integer()
+    amount = Money()
+    paid_on = fields.Date()
+    method = fields.String(validate=validate.OneOf(["cash", "bkash", "nagad"]))
+    reference = fields.String(allow_none=True, validate=validate.Length(max=100))
+    note = fields.String(allow_none=True, validate=validate.Length(max=1000))
+    reason = fields.String(load_default=None, validate=validate.Length(max=300))
+
+    class Meta:
+        unknown = "exclude"

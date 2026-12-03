@@ -29,6 +29,7 @@ def payment_dict(p: PaymentSubmission) -> dict:
         "submitted_by": p.submitted_by.email, "verified_by": p.verified_by.email if p.verified_by else None,
         "verified_at": p.verified_at, "rejection_reason": p.rejection_reason,
         "transaction_id": p.transaction_id, "created_at": p.created_at,
+        "edited_at": p.edited_at, "edited_by": p.edited_by.email if p.edited_by else None,
         "allocations": [
             {"period": a.due.period.strftime("%Y-%m"), "amount": a.amount} for a in p.allocations
         ],

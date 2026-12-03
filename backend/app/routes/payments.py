@@ -8,7 +8,7 @@ from flask import Blueprint, g, jsonify, request
 
 from ..extensions import db
 from ..models import METHOD_TO_ACCOUNT, Member, PaymentAllocation, PaymentSubmission
-from ..schemas import PaymentCreateSchema, ReasonSchema, VerifySchema
+from ..schemas import PaymentCreateSchema, PaymentEditSchema, ReasonSchema, VerifySchema
 from ..serializers import payment_dict
 from ..services import ledger
 from ..services.contributions import generate_dues, reallocate_member
@@ -178,12 +178,19 @@ def reject_payment(payment_id):
     return jsonify(payment_dict(p))
 
 
+def _check_can_change(p: PaymentSubmission):
+    require_collection_window(g.user)
+    if p.member_id == g.user.member_id and g.user.role not in ("super_admin", "admin"):
+        raise ApiError("You can't change your own payment. Ask an Admin.", 403)
+
+
 @bp.post("/<int:payment_id>/reverse")
-@login_required(*FINANCE_ROLES)
+@login_required(*RECEIVE_ROLES)
 def reverse_payment(payment_id):
-    """Undo a verified payment (e.g. bKash reversal, entered twice). Traceable: the ledger keeps both entries."""
+    """Undo (delete) a verified payment, e.g. entered twice. Traceable: the ledger keeps both entries."""
     data = ReasonSchema().load(request.get_json(silent=True) or {})
     p = _get(payment_id)
+    _check_can_change(p)
     if p.status != "verified":
         raise ApiError("Only verified payments can be reversed", 409)
     from ..models import Transaction
@@ -200,6 +207,154 @@ def reverse_payment(payment_id):
           reversal=reversal[0].reference, removed_allocations=removed)
     db.session.commit()
     return jsonify(payment_dict(p))
+
+
+@bp.patch("/<int:payment_id>")
+@login_required(*RECEIVE_ROLES)
+def edit_payment(payment_id):
+    """Correct a recorded payment from any month: member, amount, date, method, transaction ID or photo.
+
+    Nothing is erased. For a verified payment the old ledger entry is reversed and the corrected amount
+    is posted again, and both members' months are recalculated. Before/after values go to the audit log.
+    """
+    p = _get(payment_id)
+    _check_can_change(p)
+    if p.status not in ("verified", "pending"):
+        raise ApiError(f"A {p.status} payment can't be edited", 409)
+    is_form = bool(request.content_type and request.content_type.startswith("multipart/form-data"))
+    raw = {k: v for k, v in request.form.items()} if is_form else (request.get_json(silent=True) or {})
+    data = PaymentEditSchema().load(raw)
+    photo = request.files.get("receipt") if is_form else None
+    before = {"member_id": p.member_id, "amount": p.amount, "paid_on": p.paid_on, "method": p.method,
+              "reference": p.reference, "note": p.note}
+
+    new = {k: data[k] for k in ("member_id", "amount", "paid_on", "method", "reference", "note") if k in data}
+    if "reference" in new:
+        new["reference"] = (new["reference"] or "").strip() or None
+    if "amount" in new:
+        new["amount"] = money(new["amount"])
+    after = {**before, **new}
+    member = db.session.get(Member, after["member_id"])
+    if member is None:
+        raise ApiError("Choose which member this payment is for", 422)
+    if after["member_id"] == g.user.member_id and g.user.role not in ("super_admin", "admin"):
+        raise ApiError("You can't move a payment to your own account. Ask an Admin.", 403)
+    if after["paid_on"] > today():
+        raise ApiError("Payment date cannot be in the future", 422)
+    if after["reference"]:
+        clash = PaymentSubmission.query.filter(
+            PaymentSubmission.id != p.id, PaymentSubmission.status.in_(["pending", "verified"]),
+            PaymentSubmission.method == after["method"],
+            db.func.lower(PaymentSubmission.reference) == after["reference"].lower()).first()
+        if clash:
+            raise ApiError(f"This {after['method']} transaction ID is already used by payment #{clash.id}", 409)
+    if after["method"] != "cash" and not after["reference"] and photo is None and not p.receipt_document_id:
+        raise ApiError("Add the bKash/Nagad transaction ID or a screenshot", 422)
+
+    changed = {k: [before[k], after[k]] for k in before if before[k] != after[k]}
+    if not changed and photo is None:
+        return jsonify(payment_dict(p))
+
+    money_changed = any(k in changed for k in ("member_id", "amount", "paid_on", "method"))
+    if p.status == "verified" and money_changed:
+        from ..models import Transaction
+        old_txn = db.session.get(Transaction, p.transaction_id)
+        ledger.reverse(old_txn, g.user, f"Payment #{p.id} corrected", today())
+        PaymentAllocation.query.filter_by(submission_id=p.id).delete()
+        for k, v in new.items():
+            setattr(p, k, v)
+        txn = ledger.post(txn_type="contribution", direction="in", amount=p.amount, txn_date=p.paid_on,
+                          account=METHOD_TO_ACCOUNT[p.method], member_id=p.member_id, user=g.user,
+                          description=f"Contribution from {member.full_name} via {p.method} (corrected #{p.id})"
+                                      + (f" (ref {p.reference})" if p.reference else ""))
+        p.transaction_id = txn.id
+    else:
+        for k, v in new.items():
+            setattr(p, k, v)
+    if photo is not None:
+        from .documents import IMAGE_EXTS, read_upload, store_upload
+        blob, ext, digest = read_upload(photo, IMAGE_EXTS)
+        doc = store_upload(blob, ext, digest, filename=photo.filename, category="payment_receipts",
+                           title=f"Receipt: {member.full_name} ৳{p.amount:,.0f} {p.paid_on:%d %b %Y}",
+                           visibility="finance", user_id=g.user.id, member_id=p.member_id, document_date=p.paid_on)
+        p.receipt_document_id = doc.id
+        changed["photo"] = "replaced"
+    p.edited_at = datetime.now(timezone.utc)
+    p.edited_by_id = g.user.id
+    db.session.flush()
+    db.session.expire(p, ["allocations"])
+    if p.status == "verified":
+        generate_dues(current_month(), list({before["member_id"], p.member_id}))
+        for mid in {before["member_id"], p.member_id}:
+            reallocate_member(mid)
+    audit("payment_edited", "payment", p.id, changes=changed, reason=data.get("reason"))
+    if money_changed and p.status == "verified":
+        notify("payment_edited", f"Payment corrected: ৳{p.amount:,.2f}",
+               f"Your payment record of {p.paid_on:%d %b %Y} was corrected by the accountant.",
+               f"/payments?month={p.paid_on:%Y-%m}", member_ids=list({before["member_id"], p.member_id}))
+    db.session.commit()
+    return jsonify(payment_dict(p))
+
+
+@bp.get("/months")
+@login_required()
+def months_summary():
+    """Every month from the start of contributions to now: money received (by date paid) and money expected."""
+    from ..models import ContributionDue, ContributionRule
+    from ..services.finance import iter_months
+    first = ContributionRule.query.order_by(ContributionRule.effective_from).first()
+    this_month = current_month()
+    start = first.effective_from if first else this_month
+    generate_dues(this_month)
+    received = {}
+    for paid_on, amount in (db.session.query(PaymentSubmission.paid_on, PaymentSubmission.amount)
+                            .filter(PaymentSubmission.status == "verified")):
+        key = paid_on.strftime("%Y-%m")
+        received[key] = received.get(key, money(0)) + money(amount)
+    counts = {}
+    for (paid_on,) in db.session.query(PaymentSubmission.paid_on).filter(PaymentSubmission.status == "verified"):
+        key = paid_on.strftime("%Y-%m")
+        counts[key] = counts.get(key, 0) + 1
+    expected = {}
+    for period, amount in db.session.query(ContributionDue.period, ContributionDue.amount_due).filter(
+            ContributionDue.period <= this_month):
+        key = period.strftime("%Y-%m")
+        expected[key] = expected.get(key, money(0)) + money(amount)
+    out = []
+    for m in iter_months(start, this_month):
+        key = m.strftime("%Y-%m")
+        out.append({"month": key, "received": received.get(key, money(0)), "expected": expected.get(key, money(0)),
+                    "payments": counts.get(key, 0)})
+    db.session.commit()
+    return jsonify(out)
+
+
+@bp.get("/history")
+@login_required()
+def month_history():
+    """All payments received in one month, for every member to see. Photos only for those allowed."""
+    from ..utils.dates import parse_month
+    from ..services.finance import add_months
+    try:
+        month = parse_month(request.args.get("month") or current_month().strftime("%Y-%m"))
+    except (ValueError, IndexError):
+        raise ApiError("Use month=YYYY-MM")
+    statuses = ["verified", "pending"] if can_receive(g.user) else ["verified"]
+    rows = (PaymentSubmission.query
+            .filter(PaymentSubmission.paid_on >= month, PaymentSubmission.paid_on < add_months(month, 1),
+                    PaymentSubmission.status.in_(statuses))
+            .order_by(PaymentSubmission.paid_on, PaymentSubmission.id).all())
+    out = []
+    for p in rows:
+        d = payment_dict(p)
+        mine = p.member_id == g.user.member_id
+        if not (can_receive(g.user) or mine):
+            d["receipt_document_id"] = None  # proof photos stay private to the member and the finance team
+            d["note"] = None
+        d["has_receipt"] = bool(p.receipt_document_id)
+        out.append(d)
+    total = money(sum((money(p.amount) for p in rows if p.status == "verified"), money(0)))
+    return jsonify({"month": month.strftime("%Y-%m"), "total": total, "count": len(out), "payments": out})
 
 
 @bp.get("/import/template")

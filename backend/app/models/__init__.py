@@ -123,11 +123,14 @@ class PaymentSubmission(db.Model):
     verified_at = db.Column(db.DateTime(timezone=True))
     rejection_reason = db.Column(db.Text)
     transaction_id = db.Column(db.Integer, db.ForeignKey("transactions.id"))
+    edited_at = db.Column(db.DateTime(timezone=True))
+    edited_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
     member = db.relationship("Member")
     submitted_by = db.relationship("User", foreign_keys=[submitted_by_id])
     verified_by = db.relationship("User", foreign_keys=[verified_by_id])
+    edited_by = db.relationship("User", foreign_keys=[edited_by_id])
     allocations = db.relationship("PaymentAllocation", back_populates="submission", cascade="all, delete-orphan")
 
     __table_args__ = (
