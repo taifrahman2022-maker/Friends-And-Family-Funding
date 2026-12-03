@@ -24,7 +24,7 @@ class Config:
     TIMEZONE = os.environ.get("APP_TIMEZONE", "Asia/Dhaka")
 
     # First month contributions are owed. Change before seeding if your group started earlier.
-    CONTRIBUTION_START = date.fromisoformat(os.environ.get("CONTRIBUTION_START", "2026-01-01"))
+    CONTRIBUTION_START = date.fromisoformat(os.environ.get("CONTRIBUTION_START", "2025-05-01"))
     NORMAL_AMOUNT = os.environ.get("NORMAL_AMOUNT", "1000")
     BOOSTER_AMOUNT = os.environ.get("BOOSTER_AMOUNT", "2000")
     BOOSTER_MONTHS = os.environ.get("BOOSTER_MONTHS", "5,11")

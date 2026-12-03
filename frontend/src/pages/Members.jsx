@@ -58,6 +58,9 @@ export default function Members() {
 
 function AddMember({ onClose, onSaved }) {
   const [error, setError] = useState(null)
+  const rules = useApi('/api/admin/rules')
+  // Founding members joined when contributions started; default the date to the first rule.
+  const groupStart = rules.data?.[0]?.effective_from
   const [loginMode, setLoginMode] = useState('invite')
 
   async function onSubmit(e) {
@@ -97,7 +100,7 @@ function AddMember({ onClose, onSaved }) {
             <input name="phone" className="input" placeholder="01XXXXXXXXX" />
           </Field>
           <Field label="Joined on" hint="Dues start from this month.">
-            <input name="joined_on" type="date" className="input" defaultValue={todayISO()} required />
+            <input name="joined_on" type="date" className="input" key={groupStart} defaultValue={groupStart || todayISO()} required />
           </Field>
         </div>
         <Field label="Email">

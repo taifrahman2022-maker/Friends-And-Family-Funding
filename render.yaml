@@ -35,7 +35,7 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: CONTRIBUTION_START
-        value: 2026-01-01
+        value: 2025-05-01
       - key: APP_TIMEZONE
         value: Asia/Dhaka
 
