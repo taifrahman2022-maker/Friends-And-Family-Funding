@@ -245,8 +245,10 @@ def delete_documents():
         docs = Document.query.filter(Document.id.in_(ids)).all()
     deleted, kept = _delete_documents(docs)
     if body.get("all"):
-        DocumentFolder.query.filter(~DocumentFolder.name.in_(
-            db.session.query(Document.folder).filter(Document.folder.isnot(None)))).delete(synchronize_session=False)
+        still_used = {f for (f,) in db.session.query(Document.folder).filter(Document.folder.isnot(None)).distinct()}
+        for f in DocumentFolder.query.all():
+            if f.name not in still_used and not any(u.startswith(f.name + "/") for u in still_used):
+                db.session.delete(f)
     audit("documents_deleted", "document", None, deleted=deleted, kept_payment_receipts=kept, all=bool(body.get("all")))
     db.session.commit()
     return jsonify({"deleted": deleted, "kept": kept})

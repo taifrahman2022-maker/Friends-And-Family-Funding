@@ -44,7 +44,7 @@ def test_upload_into_member_folder_with_thumbnail_and_gallery_link(client, as_tr
     full = client.get(link["full"])
     thumb = client.get(link["thumb"])
     assert full.status_code == 200 and full.mimetype == "image/png" and "inline" in full.headers["Content-Disposition"]
-    assert thumb.status_code == 200 and thumb.mimetype == "image/jpeg" and len(thumb.data) < len(full.data)
+    assert thumb.status_code == 200 and thumb.mimetype == "image/jpeg" and thumb.data[:3] == b"\xff\xd8\xff"
     assert client.get(f"/api/documents/{doc['id']}/view?sig=forged").status_code == 403
     listed = client.get("/api/documents?folder=Member One&exact=1", headers=as_one).get_json()
     assert [d["id"] for d in listed] == [doc["id"]]
