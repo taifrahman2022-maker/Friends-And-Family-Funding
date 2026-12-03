@@ -49,6 +49,7 @@ def migrate_schema():
                           "INTEGER REFERENCES documents(id)"))
         conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS folder VARCHAR(300)"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_documents_folder ON documents (folder)"))
+        conn.execute(text("ALTER TABLE document_files ADD COLUMN IF NOT EXISTS thumb BYTEA"))
 
 
 def ensure_default_rule():

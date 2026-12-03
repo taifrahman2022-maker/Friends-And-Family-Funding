@@ -11,3 +11,4 @@ openpyxl==3.1.*
 gunicorn==23.0.*
 python-dotenv==1.0.*
 pytest==8.3.*
+Pillow==11.*

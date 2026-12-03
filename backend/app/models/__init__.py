@@ -374,6 +374,19 @@ class DocumentFile(db.Model):
     __tablename__ = "document_files"
     document_id = db.Column(db.Integer, db.ForeignKey("documents.id"), primary_key=True)
     data = db.Column(db.LargeBinary, nullable=False)
+    thumb = db.Column(db.LargeBinary)  # small JPEG preview for images
+
+
+class DocumentFolder(db.Model):
+    """A folder in the Document Center, e.g. one per member. `name` is the full path ("Kazi Islam/2025")."""
+    __tablename__ = "document_folders"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(300), unique=True, nullable=False)
+    member_id = db.Column(db.Integer, db.ForeignKey("members.id"))
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    member = db.relationship("Member")
 
 
 class Meeting(db.Model):

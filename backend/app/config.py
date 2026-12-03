@@ -33,7 +33,8 @@ class Config:
     # In shorter months the window ends on the last day.
     COLLECTION_START_DAY = int(os.environ.get("COLLECTION_START_DAY", "15"))
     COLLECTION_END_DAY = int(os.environ.get("COLLECTION_END_DAY", "30"))
-    MAX_CONTENT_LENGTH = 6 * 1024 * 1024  # uploads are limited to 5 MB per file
+    MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "50"))
+    MAX_CONTENT_LENGTH = (MAX_UPLOAD_MB + 2) * 1024 * 1024
     MAX_FAILED_LOGINS = 5
     LOCKOUT_MINUTES = 15
 
