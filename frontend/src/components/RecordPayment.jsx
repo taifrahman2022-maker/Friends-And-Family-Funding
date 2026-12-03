@@ -13,14 +13,17 @@ const METHODS = [
 ]
 
 // The accountant's form: who paid, how much, how, and a photo or screenshot as proof.
-export default function RecordPayment({ preset = {}, window: w, onClose, onSaved }) {
+// With `payment` it edits an existing record instead (any month).
+export default function RecordPayment({ preset = {}, payment = null, window: w, onClose, onSaved }) {
   const { user } = useAuth()
-  const members = useApi(preset.member_id ? null : '/api/members')
-  const [memberId, setMemberId] = useState(preset.member_id || '')
-  const [amount, setAmount] = useState(preset.amount ? String(Number(preset.amount)) : '1000')
-  const [paidOn, setPaidOn] = useState(todayISO())
-  const [method, setMethod] = useState('bkash')
-  const [reference, setReference] = useState('')
+  const editing = Boolean(payment)
+  const members = useApi(preset.member_id && !editing ? null : '/api/members')
+  const [memberId, setMemberId] = useState(payment?.member_id || preset.member_id || '')
+  const [amount, setAmount] = useState(payment ? String(Number(payment.amount)) : preset.amount ? String(Number(preset.amount)) : '1000')
+  const [paidOn, setPaidOn] = useState(payment?.paid_on || todayISO())
+  const [method, setMethod] = useState(payment && ['bkash', 'nagad', 'cash'].includes(payment.method) ? payment.method : 'bkash')
+  const [reference, setReference] = useState(payment?.reference || '')
+  const [reason, setReason] = useState('')
   const [photo, setPhoto] = useState(null)
   const [preview, setPreview] = useState(null)
   const [dupe, setDupe] = useState(false)
@@ -50,13 +53,16 @@ export default function RecordPayment({ preset = {}, window: w, onClose, onSaved
     fd.set('amount', amount)
     fd.set('paid_on', paidOn)
     fd.set('method', method)
-    if (method !== 'cash' && reference.trim()) fd.set('reference', reference.trim())
+    if (editing) fd.set('reference', method !== 'cash' ? reference.trim() : '')
+    else if (method !== 'cash' && reference.trim()) fd.set('reference', reference.trim())
     if (photo) fd.set('receipt', photo, photo.name || 'receipt.jpg')
-    if (dupe) fd.set('confirm_duplicate', 'true')
+    if (dupe && !editing) fd.set('confirm_duplicate', 'true')
+    if (editing && reason.trim()) fd.set('reason', reason.trim())
     setBusy(true)
     setError(null)
     try {
-      await api.upload('/api/payments', fd)
+      if (editing) await api.patch(`/api/payments/${payment.id}`, fd)
+      else await api.upload('/api/payments', fd)
       onSaved()
     } catch (err) {
       if (err.status === 409 && err.details?.possible_duplicate_of) setDupe(true)
@@ -67,7 +73,7 @@ export default function RecordPayment({ preset = {}, window: w, onClose, onSaved
   }
 
   return (
-    <Modal title={preset.member_name ? `Payment from ${preset.member_name}` : 'Record a payment'} onClose={onClose}>
+    <Modal title={editing ? `Edit payment of ${payment.member_name}` : preset.member_name ? `Payment from ${preset.member_name}` : 'Record a payment'} onClose={onClose}>
       {closed ? (
         <p className="rounded-lg bg-marigold-50 p-3 text-[15px] text-marigold-700">
           Payments can be recorded from the {w.start_day}th to the {w.end_day}th. The next window opens {dateLabel(w.next_open)}.
@@ -75,7 +81,7 @@ export default function RecordPayment({ preset = {}, window: w, onClose, onSaved
       ) : (
         <form onSubmit={save}>
           <ErrorBox error={error} />
-          {!preset.member_id && (
+          {(editing || !preset.member_id) && (
             <Field label="Member">
               <select className="input" value={memberId} onChange={(e) => setMemberId(e.target.value)} required>
                 <option value="">Choose member…</option>
@@ -122,6 +128,9 @@ export default function RecordPayment({ preset = {}, window: w, onClose, onSaved
 
           <div className="mb-4">
             <span className="label">Photo or screenshot {method === 'cash' ? '(optional)' : ''}</span>
+            {editing && payment.receipt_document_id && !preview && (
+              <p className="mb-2 text-sm text-ink-faint">A photo is already attached. Add a new one only to replace it.</p>
+            )}
             {preview ? (
               <div className="relative overflow-hidden rounded-xl border border-brand-100 bg-brand-50">
                 <img src={preview} alt="Payment proof" className="max-h-64 w-full object-contain" />
@@ -143,11 +152,16 @@ export default function RecordPayment({ preset = {}, window: w, onClose, onSaved
             <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={pick} />
           </div>
 
-          {ownAccount && <p className="mb-3 text-sm text-marigold-700">This is your own payment, so another Admin will need to verify it.</p>}
+          {editing && (
+            <Field label="What was wrong? (optional)" hint="Saved in the history so everyone can see why it changed.">
+              <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wrong amount typed" maxLength={300} />
+            </Field>
+          )}
+          {ownAccount && !editing && <p className="mb-3 text-sm text-marigold-700">This is your own payment, so another Admin will need to verify it.</p>}
           {dupe && <p className="mb-3 text-sm text-marigold-700">A payment with the same amount and date already exists. Press Save again only if this is a second payment.</p>}
 
           <button className="btn-primary w-full py-3 text-base" disabled={busy || !memberId}>
-            {busy ? 'Saving…' : `Save ${bdt(amount || 0)} received`}
+            {busy ? 'Saving…' : editing ? 'Save changes' : `Save ${bdt(amount || 0)} received`}
           </button>
         </form>
       )}

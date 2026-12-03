@@ -11,7 +11,7 @@ const GROUPS = [
     items: [
       { to: '/', label: 'Dashboard', end: true },
       { to: '/this-month', label: 'This month' },
-      { to: '/payments', label: 'Payments' },
+      { to: '/payments', label: 'Payment history' },
       { to: '/yearly', label: 'Yearly summary' },
       { to: '/ledger', label: 'Ledger' },
       { to: '/expenses', label: 'Expenses' },
