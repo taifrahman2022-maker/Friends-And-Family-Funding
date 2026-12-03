@@ -12,6 +12,7 @@ export default function Admin() {
       <PageHeader title="Admin" subtitle="Contribution rules, dues, user accounts and the audit trail." />
       <div className="space-y-8">
         <Dues />
+        <Reminders />
         <Rules canEdit={isAdmin} />
         {isAdmin && <Users />}
         {isAdmin && <AuditTrail />}
@@ -193,6 +194,37 @@ function AuditTrail() {
           </tr>
         ))}
       </Table>
+    </section>
+  )
+}
+
+function Reminders() {
+  const [msg, setMsg] = useState(null)
+  const [error, setError] = useState(null)
+  async function send(kind) {
+    const email = window.confirm('Also send by email? (Only works if email is set up on the server. Cancel = in-app only.)')
+    try {
+      const r = await api.post('/api/admin/reminders', { kind, email })
+      setMsg(`Reminder sent to ${r.sent} member${r.sent === 1 ? '' : 's'}.`)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    }
+  }
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold">Reminders</h2>
+      <p className="mb-3 text-sm text-slate-500">Members see these under Notifications.</p>
+      <ErrorBox error={error} />
+      {msg && <p className="mb-3 text-sm text-emerald-700">{msg}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-secondary" onClick={() => send('dues')}>
+          Remind members with outstanding dues
+        </button>
+        <button className="btn-secondary" onClick={() => send('booster')}>
+          Send booster-month reminder to everyone
+        </button>
+      </div>
     </section>
   )
 }

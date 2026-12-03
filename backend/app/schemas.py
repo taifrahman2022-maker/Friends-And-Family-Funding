@@ -235,3 +235,50 @@ class PolicyChangeSchema(StrictSchema):
     notes = fields.String(load_default=None, validate=validate.Length(max=5000))
     effective_from = fields.Date(required=True)
     proposal_id = fields.Integer(required=True)  # an approved proposal authorising the change
+
+
+# ---------------------------------------------------------------- Phase 6
+from .models import DOC_CATEGORIES, DOC_VISIBILITY  # noqa: E402
+
+
+class DocumentSchema(Schema):
+    """Used for both link documents (JSON) and uploads (form fields). Unknown form fields are ignored."""
+    title = fields.String(required=True, validate=validate.Length(min=2, max=200))
+    category = fields.String(required=True, validate=validate.OneOf(DOC_CATEGORIES))
+    description = fields.String(load_default=None, validate=validate.Length(max=2000))
+    visibility = fields.String(load_default="members", validate=validate.OneOf(DOC_VISIBILITY))
+    url = fields.Url(load_default=None, require_tld=False, schemes={"https", "http"})
+    document_date = fields.Date(load_default=None)
+    member_id = fields.Integer(load_default=None)
+    investment_id = fields.Integer(load_default=None)
+    meeting_id = fields.Integer(load_default=None)
+    confirm_duplicate = fields.Boolean(load_default=False)
+
+    class Meta:
+        unknown = "exclude"
+
+
+class MeetingCreateSchema(StrictSchema):
+    title = fields.String(required=True, validate=validate.Length(min=3, max=200))
+    scheduled_at = fields.AwareDateTime(required=True, default_timezone=None)
+    location = fields.String(load_default=None, validate=validate.Length(max=300))
+    agenda = fields.String(load_default=None, validate=validate.Length(max=10000))
+
+
+class MeetingUpdateSchema(StrictSchema):
+    title = fields.String(validate=validate.Length(min=3, max=200))
+    scheduled_at = fields.AwareDateTime()
+    location = fields.String(allow_none=True, validate=validate.Length(max=300))
+    agenda = fields.String(allow_none=True)
+    status = fields.String(validate=validate.OneOf(["scheduled", "held", "cancelled"]))
+    minutes = fields.String(allow_none=True)
+    decisions = fields.String(allow_none=True)
+
+
+class AttendanceSchema(StrictSchema):
+    attendance = fields.List(fields.Dict(), required=True)
+
+
+class ReminderSchema(StrictSchema):
+    kind = fields.String(required=True, validate=validate.OneOf(["dues", "booster"]))
+    email = fields.Boolean(load_default=False)

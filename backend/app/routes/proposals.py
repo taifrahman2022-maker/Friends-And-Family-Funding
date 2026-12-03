@@ -73,6 +73,9 @@ def create_proposal():
     db.session.add(p)
     db.session.flush()
     audit("proposal_created", "proposal", p.id, title=p.title, amount=p.amount_requested)
+    from ..services.notify import notify
+    notify("proposal_created", f"Vote needed: {p.title}", f"Voting closes {p.voting_deadline:%d %b %Y}.",
+           f"/proposals/{p.id}", exclude_user_id=g.user.id, email=True)
     db.session.commit()
     return jsonify(proposal_dict(p, detail=True)), 201
 

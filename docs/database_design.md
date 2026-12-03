@@ -22,7 +22,11 @@ All money columns are `NUMERIC(14,2)`. Times are stored with time zone.
 | `investment_transactions` | Capital, returns, profit, business results | cash kinds link to a ledger row; voided by reversal |
 | `distribution_shares` | Each member's payout from a distribution | one ledger withdrawal per member |
 
-Planned (Phase 6): `documents`, `meetings`.
+| `documents` | Document metadata, visibility and links to member / investment / meeting | archived, never deleted; SHA-256 to catch duplicates |
+| `document_files` | Uploaded file bytes (≤5 MB) | kept in Postgres because Render's disk is wiped on deploy |
+| `meetings` | Schedule, agenda, minutes, decisions | status scheduled / held / cancelled |
+| `meeting_attendance` | Present / absent / excused per member | unique (meeting, member) |
+| `notifications` | In-app messages per user | read_at marks them read |
 
 ## Derived figures
 - **Expected** = sum of dues up to the current month.

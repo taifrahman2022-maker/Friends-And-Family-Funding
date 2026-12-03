@@ -1,0 +1,204 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, ReasonModal, Select, Table } from '../components/ui'
+import { api, download } from '../services/api'
+import { useAuth } from '../services/auth'
+import { useApi } from '../services/useApi'
+import { dateLabel, DOC_CATEGORIES, fileSize, labelOf } from '../utils/format'
+
+export default function Documents() {
+  const { user, isFinance } = useAuth()
+  const [category, setCategory] = useState('')
+  const [archived, setArchived] = useState(false)
+  const qs = new URLSearchParams({ ...(category && { category }), ...(archived && { archived: '1' }) }).toString()
+  const { data, error, loading, reload } = useApi(`/api/documents${qs ? `?${qs}` : ''}`)
+  const [adding, setAdding] = useState(false)
+  const [archiving, setArchiving] = useState(null)
+  const [actionError, setActionError] = useState(null)
+
+  return (
+    <>
+      <PageHeader
+        title="Documents"
+        subtitle="Agreements, receipts, statements and minutes. Files are private to logged-in members; 'Treasurer only' files are hidden from other members."
+        actions={<button className="btn-primary" onClick={() => setAdding(true)}>Add document</button>}
+      />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="w-56">
+          <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[['', 'All categories'], ...DOC_CATEGORIES]} />
+        </div>
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
+        </label>
+      </div>
+      <ErrorBox error={error || actionError} />
+      {loading && !data ? (
+        <Loading />
+      ) : (
+        <Table head={['Document', 'Category', 'Linked to', 'Date', 'Added by', '']} empty="No documents yet.">
+          {(data || []).map((d) => (
+            <tr key={d.id}>
+              <td className="td">
+                {d.source === 'link' ? (
+                  <a href={d.url} target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+                    {d.title} ↗
+                  </a>
+                ) : (
+                  <button
+                    className="font-medium text-brand-600 hover:underline"
+                    onClick={() => download(`/api/documents/${d.id}/download`, d.filename).catch(setActionError)}
+                  >
+                    {d.title}
+                  </button>
+                )}
+                <div className="text-xs text-slate-400">
+                  {d.source === 'link' ? 'Link' : `${d.filename} · ${fileSize(d.size_bytes)}`}
+                  {d.visibility === 'finance' && (
+                    <span className="ml-2">
+                      <Badge kind="pending">Treasurer only</Badge>
+                    </span>
+                  )}
+                </div>
+              </td>
+              <td className="td">{labelOf(DOC_CATEGORIES, d.category)}</td>
+              <td className="td text-xs">
+                {d.member_name && <div>{d.member_name}</div>}
+                {d.investment_id && <Link className="text-brand-600 underline" to={`/investments/${d.investment_id}`}>{d.investment_name}</Link>}
+                {d.meeting_id && <Link className="text-brand-600 underline" to={`/meetings/${d.meeting_id}`}>{d.meeting_title}</Link>}
+                {!d.member_name && !d.investment_id && !d.meeting_id && '—'}
+              </td>
+              <td className="td">{dateLabel(d.document_date || d.created_at)}</td>
+              <td className="td">{d.uploaded_by}</td>
+              <td className="td text-right">
+                {!d.archived && (isFinance || d.uploaded_by === user.member_name) && (
+                  <button className="btn-secondary px-2 py-1" onClick={() => setArchiving(d)}>
+                    Archive
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+      {adding && (
+        <AddDocument
+          onClose={() => setAdding(false)}
+          onSaved={() => {
+            setAdding(false)
+            reload()
+          }}
+        />
+      )}
+      {archiving && (
+        <ReasonModal
+          title={`Archive "${archiving.title}"`}
+          confirmLabel="Archive"
+          onClose={() => setArchiving(null)}
+          onSubmit={async (reason) => {
+            try {
+              await api.post(`/api/documents/${archiving.id}/archive`, { reason })
+              reload()
+            } catch (err) {
+              setActionError(err)
+            }
+            setArchiving(null)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+export function AddDocument({ onClose, onSaved, preset = {} }) {
+  const [source, setSource] = useState('upload')
+  const [error, setError] = useState(null)
+  const [dupe, setDupe] = useState(false)
+  const investments = useApi('/api/investments')
+  const meetings = useApi('/api/meetings')
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    Object.entries(preset).forEach(([k, v]) => fd.set(k, v))
+    try {
+      if (source === 'upload') {
+        if (dupe) fd.set('confirm_duplicate', 'true')
+        await api.upload('/api/documents', fd)
+      } else {
+        const body = Object.fromEntries([...fd.entries()].filter(([k, v]) => v !== '' && k !== 'file'))
+        for (const k of ['investment_id', 'meeting_id', 'member_id']) if (body[k]) body[k] = Number(body[k])
+        await api.post('/api/documents', body)
+      }
+      onSaved()
+    } catch (err) {
+      if (err.status === 409) setDupe(true)
+      setError(err)
+    }
+  }
+
+  return (
+    <Modal title="Add document" onClose={onClose}>
+      <ErrorBox error={error} />
+      <form onSubmit={onSubmit}>
+        <div className="mb-3 grid grid-cols-2 gap-2">
+          {[
+            ['upload', 'Upload a file'],
+            ['link', 'Google Drive / web link'],
+          ].map(([k, label]) => (
+            <button
+              type="button"
+              key={k}
+              onClick={() => setSource(k)}
+              className={`rounded-lg border px-3 py-2 text-sm ${source === k ? 'border-brand-600 bg-brand-50 font-medium text-brand-700' : 'border-slate-300'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {source === 'upload' ? (
+          <Field label="File" hint="PDF, image, Word, Excel, CSV or text. Up to 5 MB; bigger files go on Google Drive.">
+            <input name="file" type="file" className="input" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.docx,.xlsx,.csv,.txt" required />
+          </Field>
+        ) : (
+          <Field label="Link" hint="In Google Drive use Share → 'Restricted' or specific people, then Copy link.">
+            <input name="url" type="url" className="input" placeholder="https://drive.google.com/…" required />
+          </Field>
+        )}
+        <Field label="Title">
+          <input name="title" className="input" minLength={2} required />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Category">
+            <Select name="category" defaultValue={preset.category || 'other'} options={DOC_CATEGORIES} />
+          </Field>
+          <Field label="Document date">
+            <input name="document_date" type="date" className="input" />
+          </Field>
+        </div>
+        <Field label="Who can see it">
+          <Select name="visibility" options={[['members', 'All members'], ['finance', 'Treasurer, Super Admin and me only']]} />
+        </Field>
+        {!preset.investment_id && !preset.meeting_id && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Investment (optional)">
+              <Select name="investment_id" options={[['', '—'], ...(investments.data || []).map((i) => [i.id, i.name])]} />
+            </Field>
+            <Field label="Meeting (optional)">
+              <Select name="meeting_id" options={[['', '—'], ...(meetings.data || []).map((m) => [m.id, m.title])]} />
+            </Field>
+          </div>
+        )}
+        <Field label="Description (optional)">
+          <input name="description" className="input" />
+        </Field>
+        {dupe && <p className="mb-3 text-sm text-amber-800">Press Save again to store a second copy anyway.</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary">Save</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}

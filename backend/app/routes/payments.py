@@ -13,6 +13,7 @@ from ..serializers import payment_dict
 from ..services import ledger
 from ..services.contributions import generate_dues, reallocate_member
 from ..services.finance import money
+from ..services.notify import notify
 from ..utils.audit import audit
 from ..utils.auth import FINANCE_ROLES, is_finance, login_required
 from ..utils.dates import current_month, today
@@ -87,6 +88,9 @@ def _verify(p: PaymentSubmission, account: str | None):
     generate_dues(current_month(), [p.member_id])
     reallocate_member(p.member_id)
     audit("payment_verified", "payment", p.id, amount=p.amount, transaction=txn.reference)
+    notify("payment_verified", f"Payment verified: ৳{p.amount:,.2f}",
+           f"Your {p.method} payment of {p.paid_on:%d %b %Y} has been verified.",
+           f"/members/{p.member_id}", member_ids=[p.member_id], exclude_user_id=g.user.id)
 
 
 @bp.post("")
@@ -120,6 +124,10 @@ def submit_payment():
     audit("payment_submitted", "payment", p.id, member_id=member_id, amount=p.amount, method=p.method)
     if data["verify_now"]:
         _verify(p, data.get("account"))
+    else:
+        notify("payment_submitted", f"New payment to verify: {member.full_name}",
+               f"৳{p.amount:,.2f} via {p.method}", "/payments?status=pending",
+               roles=["treasurer", "super_admin"], exclude_user_id=g.user.id)
     db.session.commit()
     return jsonify(payment_dict(p)), 201
 
@@ -146,6 +154,8 @@ def reject_payment(payment_id):
     p.verified_by_id = g.user.id
     p.verified_at = datetime.now(timezone.utc)
     audit("payment_rejected", "payment", p.id, reason=data["reason"])
+    notify("payment_rejected", f"Payment not accepted: ৳{p.amount:,.2f}", data["reason"],
+           "/payments?status=rejected", member_ids=[p.member_id])
     db.session.commit()
     return jsonify(payment_dict(p))
 

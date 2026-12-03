@@ -121,3 +121,33 @@ def audit_logs():
     limit = min(request.args.get("limit", 200, type=int), 1000)
     rows = AuditLog.query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(limit).all()
     return jsonify([audit_dict(a) for a in rows])
+
+
+@bp.post("/reminders")
+@login_required(*FINANCE_ROLES)
+def send_reminders():
+    """Payment reminders: 'dues' goes to members with outstanding dues; 'booster' goes to everyone."""
+    from ..schemas import ReminderSchema
+    from ..services.contributions import member_summary
+    from ..services.notify import notify
+    from ..utils.dates import current_month
+    data = ReminderSchema().load(request.get_json(silent=True) or {})
+    through = current_month()
+    generate_dues(through)
+    sent = 0
+    if data["kind"] == "dues":
+        for m in Member.query.filter_by(status="active").all():
+            s = member_summary(m, through)
+            if s["outstanding"] > 0:
+                sent += notify("dues_reminder", f"Reminder: ৳{s['outstanding']:,.2f} outstanding",
+                               "Please pay and submit the transaction ID on the Payments page.",
+                               f"/members/{m.id}", member_ids=[m.id], email=data["email"])
+    else:
+        rule = ContributionRule.query.order_by(ContributionRule.effective_from.desc()).first()
+        amount = rule.booster_amount if rule else Decimal("2000")
+        sent = notify("booster_reminder", f"Booster month: ৳{amount:,.2f} due",
+                      "May and November contributions are the booster amount instead of the normal one.",
+                      "/payments", email=data["email"])
+    audit("reminders_sent", None, None, kind=data["kind"], recipients=sent)
+    db.session.commit()
+    return jsonify({"sent": sent})

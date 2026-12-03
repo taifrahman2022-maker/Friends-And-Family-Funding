@@ -76,3 +76,18 @@ All endpoints are under `/api`, take and return JSON, and need `Authorization: B
 | POST | `/investments/<id>/distribute` | finance | `{amount, txn_date, account, shares? (custom only)}` |
 | POST | `/investments/<id>/entries/<eid>/reverse` | finance | `{reason}` |
 | POST | `/investments/<id>/policy` | finance | `{policy, notes?, effective_from, proposal_id}` (approved proposal required) |
+
+
+## Documents, meetings, notifications
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/documents?category=&investment_id=&meeting_id=&member_id=&archived=1` | any | treasurer-only files hidden from other members |
+| POST | `/documents` | any | multipart with `file` (upload) or JSON with `url` (link); `{title, category, visibility?, document_date?, member_id?, investment_id?, meeting_id?, confirm_duplicate?}` |
+| GET | `/documents/<id>/download` | any with access | attachment |
+| POST | `/documents/<id>/archive` | uploader / finance | `{reason}` |
+| GET / POST | `/meetings` | any / finance | `{title, scheduled_at (ISO with timezone), location?, agenda?}` |
+| GET / PATCH | `/meetings/<id>` | any / finance | `{status?, minutes?, decisions?, ...}` |
+| PUT | `/meetings/<id>/attendance` | finance | `{attendance: [{member_id, status: present/absent/excused/null}]}` |
+| GET | `/notifications?unread=1` | own | `{unread, items}` |
+| POST | `/notifications/read` | own | `{ids: [...]}` or `{all: true}` |
+| POST | `/admin/reminders` | finance | `{kind: dues/booster, email?}` |

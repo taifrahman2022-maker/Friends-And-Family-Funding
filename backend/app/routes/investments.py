@@ -204,6 +204,9 @@ def distribute(iid):
                           account=data["account"], member_id=member_id, user=g.user,
                           description=f"Profit share from {inv.name} ({policy} policy)")
         db.session.add(DistributionShare(entry_id=entry.id, member_id=member_id, amount=share, transaction_id=txn.id))
+    from ..services.notify import notify
+    notify("profit_distributed", f"Profit share from {inv.name}", "Your share has been paid out. See the investment page.",
+           f"/investments/{inv.id}", member_ids=list(plan))
     audit("profit_distributed", "investment", inv.id, amount=amount, policy=policy,
           shares={str(k): v for k, v in plan.items()})
     db.session.commit()

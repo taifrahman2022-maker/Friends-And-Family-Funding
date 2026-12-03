@@ -62,3 +62,25 @@ export const POLICIES = [
   ['reinvest', 'Reinvest all profits (no payouts)'],
   ['custom', 'Custom agreement'],
 ]
+
+export const DOC_CATEGORIES = [
+  ['group_agreements', 'Group agreements'],
+  ['member_records', 'Member records'],
+  ['payment_receipts', 'Payment receipts'],
+  ['bank_statements', 'Bank statements'],
+  ['financial_reports', 'Financial reports'],
+  ['business_agreements', 'Business agreements'],
+  ['investment_proposals', 'Investment proposals'],
+  ['meeting_minutes', 'Meeting minutes'],
+  ['other', 'Other'],
+]
+
+export function fileSize(bytes) {
+  if (!bytes) return ''
+  return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`
+}
+
+export function dateTimeLabel(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}

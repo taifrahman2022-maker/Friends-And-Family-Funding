@@ -22,8 +22,10 @@ async function request(method, path, body) {
   const headers = { Accept: 'application/json' }
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  const isForm = body instanceof FormData // file uploads: the browser sets the multipart header
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
+  const payload = body === undefined ? undefined : isForm ? body : JSON.stringify(body)
+  const res = await fetch(`${BASE}${path}`, { method, headers, body: payload })
   if (res.status === 401 && token) {
     tokenStore.clear()
     window.dispatchEvent(new Event('faff:logout'))
@@ -37,6 +39,8 @@ export const api = {
   get: (p) => request('GET', p),
   post: (p, b = {}) => request('POST', p, b),
   patch: (p, b = {}) => request('PATCH', p, b),
+  put: (p, b = {}) => request('PUT', p, b),
+  upload: (p, formData) => request('POST', p, formData),
 }
 
 export async function download(path, filename) {

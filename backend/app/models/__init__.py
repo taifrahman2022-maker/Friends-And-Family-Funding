@@ -332,6 +332,90 @@ class DistributionShare(db.Model):
     member = db.relationship("Member")
 
 
+# ---------------------------------------------------------------- Phase 6
+
+DOC_CATEGORIES = ("group_agreements", "member_records", "payment_receipts", "bank_statements",
+                  "financial_reports", "business_agreements", "investment_proposals", "meeting_minutes", "other")
+DOC_VISIBILITY = ("members", "finance")  # finance = treasurer, super admin and the uploader only
+
+
+class Document(db.Model):
+    """Document metadata. The file itself is either uploaded (DocumentFile) or a Google Drive / web link."""
+    __tablename__ = "documents"
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    category = db.Column(db.String(30), nullable=False)
+    description = db.Column(db.Text)
+    visibility = db.Column(db.String(10), nullable=False, default="members")
+    source = db.Column(db.String(10), nullable=False)  # upload | link
+    url = db.Column(db.String(1000))  # for links (Google Drive etc.)
+    filename = db.Column(db.String(255))
+    content_type = db.Column(db.String(100))
+    size_bytes = db.Column(db.Integer)
+    sha256 = db.Column(db.String(64), index=True)
+    document_date = db.Column(db.Date)
+    member_id = db.Column(db.Integer, db.ForeignKey("members.id"))
+    investment_id = db.Column(db.Integer, db.ForeignKey("investments.id"))
+    meeting_id = db.Column(db.Integer, db.ForeignKey("meetings.id"))
+    archived = db.Column(db.Boolean, nullable=False, default=False)
+    uploaded_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    uploaded_by = db.relationship("User")
+    member = db.relationship("Member")
+    investment = db.relationship("Investment")
+    meeting = db.relationship("Meeting", back_populates="documents")
+
+
+class DocumentFile(db.Model):
+    """File bytes kept in the database (Render's disk is wiped on every deploy). Loaded only on download."""
+    __tablename__ = "document_files"
+    document_id = db.Column(db.Integer, db.ForeignKey("documents.id"), primary_key=True)
+    data = db.Column(db.LargeBinary, nullable=False)
+
+
+class Meeting(db.Model):
+    __tablename__ = "meetings"
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    scheduled_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    location = db.Column(db.String(300))  # place or online meeting link
+    agenda = db.Column(db.Text)
+    status = db.Column(db.String(10), nullable=False, default="scheduled")  # scheduled|held|cancelled
+    minutes = db.Column(db.Text)
+    decisions = db.Column(db.Text)
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    attendance = db.relationship("MeetingAttendance", back_populates="meeting", cascade="all, delete-orphan")
+    documents = db.relationship("Document", back_populates="meeting")
+
+
+class MeetingAttendance(db.Model):
+    __tablename__ = "meeting_attendance"
+    id = db.Column(db.Integer, primary_key=True)
+    meeting_id = db.Column(db.Integer, db.ForeignKey("meetings.id"), nullable=False, index=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("members.id"), nullable=False)
+    status = db.Column(db.String(10), nullable=False)  # present|absent|excused
+
+    meeting = db.relationship("Meeting", back_populates="attendance")
+    member = db.relationship("Member")
+
+    __table_args__ = (UniqueConstraint("meeting_id", "member_id", name="uq_attendance_once"),)
+
+
+class Notification(db.Model):
+    __tablename__ = "notifications"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    kind = db.Column(db.String(30), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    body = db.Column(db.Text)
+    link = db.Column(db.String(300))
+    read_at = db.Column(db.DateTime(timezone=True))
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+
 Index("ix_txn_type_date", Transaction.txn_type, Transaction.txn_date)
 
 

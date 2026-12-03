@@ -35,6 +35,10 @@ def refresh_status(p: Proposal, today: date) -> bool:
     p.eligible_count = eligible
     p.decided_at = datetime.now(timezone.utc)
     audit(f"proposal_{outcome}", "proposal", p.id, user_id="system", **counts, eligible=eligible)
+    from .notify import notify
+    notify(f"proposal_{outcome}", f"Proposal {outcome}: {p.title}",
+           f"Yes {counts['yes']}, no {counts['no']}, abstain {counts['abstain']} of {eligible} members.",
+           f"/proposals/{p.id}")
     return True
 
 

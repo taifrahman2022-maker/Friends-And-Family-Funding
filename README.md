@@ -6,7 +6,7 @@ Private web platform for a 10-member group that contributes **৳1,000 a month**
 
 Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL · Chart.js · ReportLab / OpenPyXL · Render.
 
-## What is built (Phases 1–5)
+## What is built (Phases 1–6)
 
 | Area | Status |
 |---|---|
@@ -25,7 +25,10 @@ Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL
 | Proposals and voting: one vote per active member; passes only with a majority of ALL active members (or a higher threshold) | ✅ |
 | Investments from approved proposals: capital out/in, profit received, business income/expenses, approved-amount limit | ✅ |
 | Profit distribution by the voted policy (equal, by contributions, reinvest, custom), paid to each member through the ledger | ✅ |
-| Phase 6 Documents/Google Drive, meetings and minutes, notifications | ⏳ next |
+| Document Center: file uploads (≤5 MB, stored in the database, login required) and Google Drive links; treasurer-only visibility; archive instead of delete | ✅ |
+| Meetings: schedule, agenda, attendance, minutes and decisions, linked documents | ✅ |
+| Notifications: payment submitted/verified/rejected, votes, results, meetings, profit shares, dues and booster reminders; optional email | ✅ |
+| Phase 7: security review, reconciliation against historical records, backups | ⏳ next |
 
 ### Money rules the code enforces
 - Only **verified** payments count as collected money or reach the ledger.
@@ -83,6 +86,10 @@ cd frontend && npm test       # formatting helpers
 4. Open the website, log in as the Super Admin, then **delete `ADMIN_PASSWORD`** from faff-api's environment settings.
 
 On every start the API runs `flask --app wsgi bootstrap`, which creates the tables, the ledger protection trigger and the default contribution rule. It creates the Super Admin only once. Free Render services sleep when idle, so the first visit after a quiet period takes about a minute.
+
+## Optional: email notifications
+Notifications always appear in the app. To also send email, add these to faff-api's environment on Render:
+`SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. For Gmail, use an App Password, not your normal password.
 
 ## Before using it for real money
 Test the calculations against your existing records, try each role's permissions with a test account, confirm a backup restores, and only then switch over. Keep the old spreadsheet in parallel for the first two months.

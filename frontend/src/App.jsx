@@ -4,13 +4,17 @@ import AppLayout from './layouts/AppLayout'
 import AcceptInvite from './pages/AcceptInvite'
 import Admin from './pages/Admin'
 import Dashboard from './pages/Dashboard'
+import Documents from './pages/Documents'
 import Expenses from './pages/Expenses'
 import InvestmentDetail from './pages/InvestmentDetail'
 import Investments from './pages/Investments'
 import Ledger from './pages/Ledger'
 import Login from './pages/Login'
+import MeetingDetail from './pages/MeetingDetail'
+import Meetings from './pages/Meetings'
 import MemberDetail from './pages/MemberDetail'
 import Members from './pages/Members'
+import Notifications from './pages/Notifications'
 import Payments from './pages/Payments'
 import ProposalDetail from './pages/ProposalDetail'
 import Proposals from './pages/Proposals'
@@ -43,6 +47,10 @@ export default function App() {
         <Route path="proposals/:id" element={<ProposalDetail />} />
         <Route path="investments" element={<Investments />} />
         <Route path="investments/:id" element={<InvestmentDetail />} />
+        <Route path="documents" element={<Documents />} />
+        <Route path="meetings" element={<Meetings />} />
+        <Route path="meetings/:id" element={<MeetingDetail />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="reports" element={<Reports />} />
         {isFinance && <Route path="admin" element={<Admin />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
