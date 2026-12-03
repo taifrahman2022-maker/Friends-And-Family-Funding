@@ -37,7 +37,7 @@ class Config:
 class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "test-secret-key-that-is-long-enough-for-hs256"
-    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL", "sqlite:///:memory:")
+    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL") or "sqlite:///:memory:"
     SQLALCHEMY_ENGINE_OPTIONS = {}
     CONTRIBUTION_START = date(2026, 1, 1)
     FIXED_TODAY = date(2026, 6, 15)  # tests always run "in June 2026"
