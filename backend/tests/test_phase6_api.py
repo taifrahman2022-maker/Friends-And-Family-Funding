@@ -29,13 +29,17 @@ def test_upload_download_and_visibility(client, as_one, as_treasurer, login):
     assert client.get(f"/api/documents/{doc['id']}/download").status_code == 401
 
 
-def test_upload_rules(client, as_one):
+def test_upload_rules(app, client, as_one):
     assert upload(client, as_one, name="virus.exe").status_code == 422
     assert upload(client, as_one, data=b"MZ not a pdf", name="fake.pdf").status_code == 422
     assert upload(client, as_one).status_code == 201
     assert upload(client, as_one).status_code == 409  # same file again
     assert upload(client, as_one, confirm_duplicate="true").status_code == 201
-    assert upload(client, as_one, data=b"%PDF" + b"0" * (5 * 1024 * 1024)).status_code == 413
+    app.config["MAX_UPLOAD_MB"] = 1  # the real limit is 50 MB; a small one keeps the test fast
+    try:
+        assert upload(client, as_one, data=b"%PDF" + b"0" * (1024 * 1024)).status_code == 413
+    finally:
+        app.config["MAX_UPLOAD_MB"] = 50
 
 
 def test_drive_link_and_archive(client, as_one, as_treasurer, login):
@@ -98,7 +102,8 @@ def test_folder_upload_keeps_folder_names(client, as_treasurer, as_one):
         r = upload(client, as_treasurer, data=data, name=name, title=name, category="bank_statements", folder=folder)
         assert r.status_code == 201 and r.get_json()["folder"] == folder
     f = client.get("/api/documents/folders", headers=as_one).get_json()
-    assert f["folders"] == [{"folder": "Agreements", "count": 1}, {"folder": "Bank statements/2025", "count": 2}]
+    assert [(x["folder"], x["count"], x["total"]) for x in f["folders"]] == [
+        ("Agreements", 1, 1), ("Bank statements", 0, 2), ("Bank statements/2025", 2, 2)]
     assert f["storage_used_bytes"] > 0
     assert len(client.get("/api/documents?folder=Bank statements", headers=as_one).get_json()) == 2
     assert len(client.get("/api/documents?folder=Agreements", headers=as_one).get_json()) == 1
