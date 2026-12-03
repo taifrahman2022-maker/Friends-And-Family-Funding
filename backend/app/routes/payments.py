@@ -1,0 +1,174 @@
+"""Member payment submissions and treasurer verification.
+
+Only VERIFIED payments reach the ledger and count as collected money.
+"""
+from datetime import datetime, timezone
+
+from flask import Blueprint, g, jsonify, request
+
+from ..extensions import db
+from ..models import METHOD_TO_ACCOUNT, Member, PaymentAllocation, PaymentSubmission
+from ..schemas import PaymentCreateSchema, ReasonSchema, VerifySchema
+from ..serializers import payment_dict
+from ..services import ledger
+from ..services.contributions import generate_dues, reallocate_member
+from ..services.finance import money
+from ..utils.audit import audit
+from ..utils.auth import FINANCE_ROLES, is_finance, login_required
+from ..utils.dates import current_month, today
+from ..utils.errors import ApiError
+
+bp = Blueprint("payments", __name__, url_prefix="/api/payments")
+
+
+def _get(payment_id: int) -> PaymentSubmission:
+    p = db.session.get(PaymentSubmission, payment_id)
+    if p is None:
+        raise ApiError("Payment not found", 404)
+    return p
+
+
+@bp.get("")
+@login_required()
+def list_payments():
+    q = PaymentSubmission.query
+    status = request.args.get("status")
+    member_id = request.args.get("member_id", type=int)
+    if status:
+        q = q.filter_by(status=status)
+    if member_id:
+        q = q.filter_by(member_id=member_id)
+    if not is_finance(g.user):
+        # Members see their own submissions in full; others' verified payments are visible on member pages.
+        q = q.filter_by(member_id=g.user.member_id)
+    rows = q.order_by(PaymentSubmission.created_at.desc()).limit(500).all()
+    return jsonify([payment_dict(p) for p in rows])
+
+
+def _duplicate_check(data, member_id):
+    active = PaymentSubmission.status.in_(["pending", "verified"])
+    if data["method"] != "cash":
+        if not data.get("reference"):
+            raise ApiError("Please enter the transaction ID / reference for bKash, Nagad, bank or other payments", 422,
+                           {"reference": ["Required for non-cash payments"]})
+        clash = PaymentSubmission.query.filter(
+            active, PaymentSubmission.method == data["method"],
+            db.func.lower(PaymentSubmission.reference) == data["reference"].strip().lower(),
+        ).first()
+        if clash:
+            raise ApiError(f"This {data['method']} reference was already submitted (payment #{clash.id})", 409)
+    if not data["confirm_duplicate"]:
+        similar = PaymentSubmission.query.filter(
+            active, PaymentSubmission.member_id == member_id, PaymentSubmission.amount == data["amount"],
+            PaymentSubmission.paid_on == data["paid_on"], PaymentSubmission.method == data["method"],
+        ).first()
+        if similar:
+            raise ApiError("A payment with the same amount, date and method already exists. "
+                           "Submit again with 'confirm duplicate' if this really is a second payment.",
+                           409, {"possible_duplicate_of": similar.id})
+
+
+def _verify(p: PaymentSubmission, account: str | None):
+    if p.status != "pending":
+        raise ApiError(f"Only pending payments can be verified (this one is {p.status})", 409)
+    if g.user.member_id == p.member_id:
+        raise ApiError("You cannot verify your own payment. Ask the other treasurer or the Super Admin.", 403)
+    txn = ledger.post(
+        txn_type="contribution", direction="in", amount=p.amount, txn_date=p.paid_on,
+        account=account or METHOD_TO_ACCOUNT[p.method], member_id=p.member_id, user=g.user,
+        description=f"Contribution from {p.member.full_name} via {p.method}"
+                    + (f" (ref {p.reference})" if p.reference else ""),
+    )
+    p.status = "verified"
+    p.verified_by_id = g.user.id
+    p.verified_at = datetime.now(timezone.utc)
+    p.transaction_id = txn.id
+    db.session.flush()
+    generate_dues(current_month(), [p.member_id])
+    reallocate_member(p.member_id)
+    audit("payment_verified", "payment", p.id, amount=p.amount, transaction=txn.reference)
+
+
+@bp.post("")
+@login_required()
+def submit_payment():
+    data = PaymentCreateSchema().load(request.get_json(silent=True) or {})
+    if data.get("reference"):
+        data["reference"] = data["reference"].strip()
+    if is_finance(g.user):
+        member_id = data["member_id"] or g.user.member_id
+    else:
+        if data["member_id"] not in (None, g.user.member_id):
+            raise ApiError("Members can only submit their own payments", 403)
+        if data["verify_now"]:
+            raise ApiError("Only the treasurer can verify payments", 403)
+        member_id = g.user.member_id
+    member = db.session.get(Member, member_id) if member_id else None
+    if member is None:
+        raise ApiError("Choose which member this payment is for", 422, {"member_id": ["Required"]})
+    if data["paid_on"] > today():
+        raise ApiError("Payment date cannot be in the future", 422, {"paid_on": ["Future date"]})
+    _duplicate_check(data, member_id)
+
+    p = PaymentSubmission(
+        member_id=member_id, amount=money(data["amount"]), paid_on=data["paid_on"], method=data["method"],
+        reference=data.get("reference"), receipt_url=data.get("receipt_url"), note=data.get("note"),
+        submitted_by_id=g.user.id,
+    )
+    db.session.add(p)
+    db.session.flush()
+    audit("payment_submitted", "payment", p.id, member_id=member_id, amount=p.amount, method=p.method)
+    if data["verify_now"]:
+        _verify(p, data.get("account"))
+    db.session.commit()
+    return jsonify(payment_dict(p)), 201
+
+
+@bp.post("/<int:payment_id>/verify")
+@login_required(*FINANCE_ROLES)
+def verify_payment(payment_id):
+    data = VerifySchema().load(request.get_json(silent=True) or {})
+    p = _get(payment_id)
+    _verify(p, data.get("account"))
+    db.session.commit()
+    return jsonify(payment_dict(p))
+
+
+@bp.post("/<int:payment_id>/reject")
+@login_required(*FINANCE_ROLES)
+def reject_payment(payment_id):
+    data = ReasonSchema().load(request.get_json(silent=True) or {})
+    p = _get(payment_id)
+    if p.status != "pending":
+        raise ApiError(f"Only pending payments can be rejected (this one is {p.status})", 409)
+    p.status = "rejected"
+    p.rejection_reason = data["reason"]
+    p.verified_by_id = g.user.id
+    p.verified_at = datetime.now(timezone.utc)
+    audit("payment_rejected", "payment", p.id, reason=data["reason"])
+    db.session.commit()
+    return jsonify(payment_dict(p))
+
+
+@bp.post("/<int:payment_id>/reverse")
+@login_required(*FINANCE_ROLES)
+def reverse_payment(payment_id):
+    """Undo a verified payment (e.g. bKash reversal, entered twice). Traceable: the ledger keeps both entries."""
+    data = ReasonSchema().load(request.get_json(silent=True) or {})
+    p = _get(payment_id)
+    if p.status != "verified":
+        raise ApiError("Only verified payments can be reversed", 409)
+    from ..models import Transaction
+    txn = db.session.get(Transaction, p.transaction_id)
+    reversal = ledger.reverse(txn, g.user, data["reason"], today())
+    removed = [(a.due.period.strftime("%Y-%m"), str(a.amount)) for a in p.allocations]
+    PaymentAllocation.query.filter_by(submission_id=p.id).delete()
+    p.status = "reversed"
+    p.rejection_reason = data["reason"]
+    db.session.flush()
+    db.session.expire(p, ["allocations"])
+    reallocate_member(p.member_id)
+    audit("payment_reversed", "payment", p.id, reason=data["reason"],
+          reversal=reversal[0].reference, removed_allocations=removed)
+    db.session.commit()
+    return jsonify(payment_dict(p))

@@ -1,0 +1,44 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Loading } from './components/ui'
+import AppLayout from './layouts/AppLayout'
+import AcceptInvite from './pages/AcceptInvite'
+import Admin from './pages/Admin'
+import Dashboard from './pages/Dashboard'
+import Expenses from './pages/Expenses'
+import Ledger from './pages/Ledger'
+import Login from './pages/Login'
+import MemberDetail from './pages/MemberDetail'
+import Members from './pages/Members'
+import Payments from './pages/Payments'
+import Reports from './pages/Reports'
+import { useAuth } from './services/auth'
+
+export default function App() {
+  const { user, loading, isFinance } = useAuth()
+  if (loading) return <Loading />
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/accept-invite" element={<AcceptInvite />} />
+        <Route path="*" element={<Login />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="members" element={<Members />} />
+        <Route path="members/:id" element={<MemberDetail />} />
+        <Route path="payments" element={<Payments />} />
+        <Route path="expenses" element={<Expenses />} />
+        <Route path="ledger" element={<Ledger />} />
+        <Route path="reports" element={<Reports />} />
+        {isFinance && <Route path="admin" element={<Admin />} />}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
