@@ -48,6 +48,14 @@ export default function AppLayout() {
   const { user, logout, isFinance } = useAuth()
   const [open, setOpen] = useState(false)
   const [unread, setUnread] = useState(0)
+  const [driveUrl, setDriveUrl] = useState(null)
+
+  useEffect(() => {
+    const load = () => api.get('/api/settings').then((s) => setDriveUrl(s.drive_folder_url)).catch(() => {})
+    load()
+    window.addEventListener('faff:settings', load)
+    return () => window.removeEventListener('faff:settings', load)
+  }, [])
 
   // Check for new notifications every minute, and right after they are read
   useEffect(() => {
@@ -83,6 +91,17 @@ export default function AppLayout() {
                 {n.badge && unread > 0 && <span className="rounded-full bg-flag-500 px-2 text-xs font-bold text-white">{unread}</span>}
               </NavLink>
             ))}
+            {g.name === 'Group' && driveUrl && (
+              <a
+                href={driveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-lg px-3 py-2 text-[15px] font-medium text-brand-50 hover:bg-white/10"
+              >
+                Drive folder
+                <span aria-hidden="true" className="text-marigold-400">↗</span>
+              </a>
+            )}
           </div>
         </div>
       ))}

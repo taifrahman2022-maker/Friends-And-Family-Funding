@@ -7,7 +7,7 @@ import { useApi } from '../services/useApi'
 import { dateLabel, DOC_CATEGORIES, fileSize, labelOf } from '../utils/format'
 
 export default function Documents() {
-  const { user, isFinance } = useAuth()
+  const { user, isFinance, isAdmin } = useAuth()
   const [category, setCategory] = useState('')
   const [archived, setArchived] = useState(false)
   const qs = new URLSearchParams({ ...(category && { category }), ...(archived && { archived: '1' }) }).toString()
@@ -23,6 +23,7 @@ export default function Documents() {
         subtitle="Agreements, receipts, statements and minutes. Files are private to logged-in members; 'Treasurer only' files are hidden from other members."
         actions={<button className="btn-primary" onClick={() => setAdding(true)}>Add document</button>}
       />
+      <DriveFolder canEdit={isAdmin} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="w-56">
           <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[['', 'All categories'], ...DOC_CATEGORIES]} />
@@ -106,6 +107,69 @@ export default function Documents() {
         />
       )}
     </>
+  )
+}
+
+// The group's shared Google Drive folder: one link every member can open.
+function DriveFolder({ canEdit }) {
+  const { data, reload } = useApi('/api/settings')
+  const [editing, setEditing] = useState(false)
+  const [error, setError] = useState(null)
+  const url = data?.drive_folder_url
+
+  async function save(e) {
+    e.preventDefault()
+    const value = new FormData(e.currentTarget).get('url')
+    try {
+      await api.put('/api/settings', { drive_folder_url: value })
+      setEditing(false)
+      setError(null)
+      reload()
+      window.dispatchEvent(new Event('faff:settings'))
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  if (!url && !canEdit) return null
+  return (
+    <section className="mb-6 rounded-2xl bg-brand-800 p-5 text-white" style={{ backgroundImage: 'var(--stitch-bg)' }}>
+      {editing || (!url && canEdit) ? (
+        <form onSubmit={save}>
+          <h2 className="text-lg font-bold text-white">Group documents folder</h2>
+          <p className="mb-3 mt-1 text-sm text-brand-100">
+            Paste the link to the Google Drive folder that holds the group's documents. In Drive: right-click the folder, Share, then Copy link.
+          </p>
+          {error && <p className="mb-2 rounded bg-flag-50 px-2 py-1 text-sm text-flag-700">{error.message}</p>}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input name="url" type="url" defaultValue={url || ''} placeholder="https://drive.google.com/drive/folders/…" className="input flex-1" required={!url} />
+            <button className="btn-gold">Save link</button>
+            {url && (
+              <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-white">Group documents folder</h2>
+            <p className="mt-1 text-sm text-brand-100">Agreements, receipts, statements and minutes, kept together in Google Drive.</p>
+          </div>
+          <div className="flex gap-2">
+            <a href={url} target="_blank" rel="noreferrer" className="btn-gold">
+              Open Google Drive folder ↗
+            </a>
+            {canEdit && (
+              <button className="btn-secondary" onClick={() => setEditing(true)}>
+                Change link
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 

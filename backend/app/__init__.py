@@ -39,9 +39,9 @@ def create_app(config_object=None):
 
     from . import models  # noqa: F401  (register tables)
     from .routes import (admin, auth, collection, documents, investments, ledger, meetings, members,
-                         notifications, payments, proposals, reports)
+                         notifications, payments, proposals, reports, settings)
     for module in (auth, members, payments, ledger, reports, admin, proposals, investments,
-                   documents, meetings, notifications, collection):
+                   documents, meetings, notifications, collection, settings):
         app.register_blueprint(module.bp)
 
     @app.get("/api/health")

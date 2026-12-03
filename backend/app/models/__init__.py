@@ -417,6 +417,15 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, index=True)
 
 
+class Setting(db.Model):
+    """Small group-wide settings an Admin can change on the site (e.g. the shared Google Drive folder)."""
+    __tablename__ = "settings"
+    key = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.Text)
+    updated_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
 Index("ix_txn_type_date", Transaction.txn_type, Transaction.txn_date)
 
 
