@@ -71,7 +71,7 @@ def can_view(d: Document) -> bool:
 def doc_dict(d: Document) -> dict:
     return {
         "id": d.id, "title": d.title, "category": d.category, "description": d.description,
-        "visibility": d.visibility, "source": d.source, "url": d.url, "filename": d.filename,
+        "visibility": d.visibility, "source": d.source, "url": d.url, "filename": d.filename, "folder": d.folder,
         "content_type": d.content_type, "size_bytes": d.size_bytes, "document_date": d.document_date,
         "member_id": d.member_id, "member_name": d.member.full_name if d.member else None,
         "investment_id": d.investment_id, "investment_name": d.investment.name if d.investment else None,
@@ -95,14 +95,34 @@ def list_documents():
     for key in ("category",):
         if v := request.args.get(key):
             q = q.filter(getattr(Document, key) == v)
+    if (folder := request.args.get("folder")) is not None and folder != "":
+        q = q.filter(db.or_(Document.folder == folder, Document.folder.like(folder.replace("%", "") + "/%")))
     for key in ("member_id", "investment_id", "meeting_id"):
         if v := request.args.get(key, type=int):
             q = q.filter(getattr(Document, key) == v)
     if not is_finance(g.user):
         q = q.filter(db.or_(Document.visibility == "members", Document.uploaded_by_id == g.user.id,
                             Document.member_id == g.user.member_id))
-    rows = q.order_by(Document.created_at.desc()).limit(500).all()
+    rows = q.order_by(Document.folder.asc().nullsfirst(), Document.title).limit(2000).all()
     return jsonify([doc_dict(d) for d in rows])
+
+
+@bp.get("/folders")
+@login_required()
+def folders():
+    """Folder names with how many documents each holds, plus total storage used by uploads."""
+    q = db.session.query(Document.folder, db.func.count(Document.id)).filter(Document.archived.is_(False))
+    if not is_finance(g.user):
+        q = q.filter(db.or_(Document.visibility == "members", Document.uploaded_by_id == g.user.id,
+                            Document.member_id == g.user.member_id))
+    rows = q.group_by(Document.folder).all()
+    used = db.session.query(db.func.coalesce(db.func.sum(Document.size_bytes), 0)).filter(
+        Document.source == "upload").scalar()
+    return jsonify({
+        "folders": sorted(({"folder": f, "count": n} for f, n in rows if f), key=lambda x: x["folder"].lower()),
+        "unfiled": sum(n for f, n in rows if not f),
+        "storage_used_bytes": int(used),
+    })
 
 
 @bp.post("")
@@ -114,8 +134,9 @@ def add_document():
         raw = {k: v for k, v in raw.items() if v != ""}
     data = DocumentSchema().load(raw)
     _check_links(data)
+    folder = "/".join(p.strip() for p in (data.get("folder") or "").replace("\\", "/").split("/") if p.strip()) or None
     doc = Document(title=data["title"], category=data["category"], description=data.get("description"),
-                   visibility=data["visibility"], document_date=data.get("document_date"),
+                   visibility=data["visibility"], document_date=data.get("document_date"), folder=folder,
                    member_id=data.get("member_id"), investment_id=data.get("investment_id"),
                    meeting_id=data.get("meeting_id"), uploaded_by_id=g.user.id)
     blob = None

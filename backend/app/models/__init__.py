@@ -355,6 +355,7 @@ class Document(db.Model):
     size_bytes = db.Column(db.Integer)
     sha256 = db.Column(db.String(64), index=True)
     document_date = db.Column(db.Date)
+    folder = db.Column(db.String(300), index=True)  # e.g. "Bank statements/2025" (kept from Google Drive)
     member_id = db.Column(db.Integer, db.ForeignKey("members.id"))
     investment_id = db.Column(db.Integer, db.ForeignKey("investments.id"))
     meeting_id = db.Column(db.Integer, db.ForeignKey("meetings.id"))

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, ReasonModal, Select, Table } from '../components/ui'
+import BulkUpload from '../components/BulkUpload'
 import { api, download } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
@@ -9,9 +10,16 @@ import { dateLabel, DOC_CATEGORIES, fileSize, labelOf } from '../utils/format'
 export default function Documents() {
   const { user, isFinance, isAdmin } = useAuth()
   const [category, setCategory] = useState('')
+  const [folder, setFolder] = useState('')
+  const [bulk, setBulk] = useState(false)
   const [archived, setArchived] = useState(false)
-  const qs = new URLSearchParams({ ...(category && { category }), ...(archived && { archived: '1' }) }).toString()
+  const qs = new URLSearchParams({ ...(category && { category }), ...(folder && { folder }), ...(archived && { archived: '1' }) }).toString()
   const { data, error, loading, reload } = useApi(`/api/documents${qs ? `?${qs}` : ''}`)
+  const folders = useApi('/api/documents/folders')
+  const refresh = () => {
+    reload()
+    folders.reload()
+  }
   const [adding, setAdding] = useState(false)
   const [archiving, setArchiving] = useState(null)
   const [actionError, setActionError] = useState(null)
@@ -21,9 +29,31 @@ export default function Documents() {
       <PageHeader
         title="Documents"
         subtitle="Agreements, receipts, statements and minutes. Files are private to logged-in members; 'Treasurer only' files are hidden from other members."
-        actions={<button className="btn-primary" onClick={() => setAdding(true)}>Add document</button>}
+        actions={
+          <>
+            <button className="btn-secondary" onClick={() => setBulk(true)}>
+              Upload folder
+            </button>
+            <button className="btn-primary" onClick={() => setAdding(true)}>
+              Add document
+            </button>
+          </>
+        }
       />
       <DriveFolder canEdit={isAdmin} />
+      {folders.data?.folders.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Folders">
+          {[['', 'All folders'], ...folders.data.folders.map((f) => [f.folder, `${f.folder} (${f.count})`])].map(([k, label]) => (
+            <button
+              key={k || 'all'}
+              onClick={() => setFolder(k)}
+              className={`rounded-full px-3 py-1 text-sm ${folder === k ? 'bg-brand-700 text-white' : 'bg-white text-ink-soft ring-1 ring-brand-100 hover:ring-brand-300'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="w-56">
           <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[['', 'All categories'], ...DOC_CATEGORIES]} />
@@ -31,6 +61,7 @@ export default function Documents() {
         <label className="flex items-center gap-2 text-sm text-ink-soft">
           <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
         </label>
+        {folders.data && <span className="ml-auto text-sm text-ink-faint">Uploads use {fileSize(folders.data.storage_used_bytes) || '0 KB'}</span>}
       </div>
       <ErrorBox error={error || actionError} />
       {loading && !data ? (
@@ -53,7 +84,8 @@ export default function Documents() {
                   </button>
                 )}
                 <div className="text-xs text-ink-faint">
-                  {d.source === 'link' ? 'Link' : `${d.filename} · ${fileSize(d.size_bytes)}`}
+                  {d.folder && <span className="mr-1 text-brand-600">{d.folder} /</span>}
+                  {d.source === 'link' ? 'Link' : `${d.filename}, ${fileSize(d.size_bytes)}`}
                   {d.visibility === 'finance' && (
                     <span className="ml-2">
                       <Badge kind="pending">Treasurer only</Badge>
@@ -81,6 +113,7 @@ export default function Documents() {
           ))}
         </Table>
       )}
+      {bulk && <BulkUpload onClose={() => setBulk(false)} onDone={refresh} />}
       {adding && (
         <AddDocument
           onClose={() => setAdding(false)}

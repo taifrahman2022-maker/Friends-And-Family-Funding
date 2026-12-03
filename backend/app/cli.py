@@ -47,6 +47,8 @@ def migrate_schema():
         conn.execute(text(f"ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ({roles}))"))
         conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS receipt_document_id "
                           "INTEGER REFERENCES documents(id)"))
+        conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS folder VARCHAR(300)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_documents_folder ON documents (folder)"))
 
 
 def ensure_default_rule():

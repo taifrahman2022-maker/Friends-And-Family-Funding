@@ -249,6 +249,7 @@ class DocumentSchema(Schema):
     visibility = fields.String(load_default="members", validate=validate.OneOf(DOC_VISIBILITY))
     url = fields.Url(load_default=None, require_tld=False, schemes={"https", "http"})
     document_date = fields.Date(load_default=None)
+    folder = fields.String(load_default=None, validate=validate.Length(max=300))
     member_id = fields.Integer(load_default=None)
     investment_id = fields.Integer(load_default=None)
     meeting_id = fields.Integer(load_default=None)

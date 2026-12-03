@@ -22,3 +22,8 @@
 ## Super Admin
 - **Members → Add member**: either send a registration link or create the login with a temporary password.
 - **Admin**: change roles, disable accounts, reset passwords, add a new contribution rule from a future month, and read the audit trail.
+
+## Bringing documents over from Google Drive
+1. In Google Drive, right-click the folder → **Download**. Google makes a .zip file (Docs and Sheets become Word and Excel files).
+2. On the site: **Documents → Upload folder → Choose the .zip from Google Drive**.
+3. Check the list, pick a category and who can see them, then **Upload**. Folder names are kept, files over 5 MB and unsupported types are skipped, and files already uploaded are not added twice.

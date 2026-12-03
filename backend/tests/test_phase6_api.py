@@ -90,3 +90,15 @@ def test_dues_reminders_only_to_members_behind(client, as_treasurer, member_ids)
                 headers=as_treasurer)
     r = client.post("/api/admin/reminders", json={"kind": "dues"}, headers=as_treasurer)
     assert r.get_json()["sent"] == 3  # everyone except the member who is fully paid
+
+
+def test_folder_upload_keeps_folder_names(client, as_treasurer, as_one):
+    for name, folder, data in (("jan.pdf", "Bank statements/2025", PDF + b"1"), ("feb.pdf", "Bank statements/2025", PDF + b"2"),
+                               ("deed.pdf", "Agreements", PDF + b"3")):
+        r = upload(client, as_treasurer, data=data, name=name, title=name, category="bank_statements", folder=folder)
+        assert r.status_code == 201 and r.get_json()["folder"] == folder
+    f = client.get("/api/documents/folders", headers=as_one).get_json()
+    assert f["folders"] == [{"folder": "Agreements", "count": 1}, {"folder": "Bank statements/2025", "count": 2}]
+    assert f["storage_used_bytes"] > 0
+    assert len(client.get("/api/documents?folder=Bank statements", headers=as_one).get_json()) == 2
+    assert len(client.get("/api/documents?folder=Agreements", headers=as_one).get_json()) == 1
