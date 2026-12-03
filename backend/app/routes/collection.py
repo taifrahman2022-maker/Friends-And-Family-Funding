@@ -5,7 +5,7 @@ from flask import Blueprint, g, jsonify, request
 
 from ..extensions import db
 from ..models import AuditLog, ContributionDue, Member, PaymentAllocation, PaymentSubmission
-from ..services.contributions import generate_dues, load_rules, member_summary
+from ..services.contributions import _allocated_by_due, generate_dues, load_rules, member_summary
 from ..services.finance import ZERO, add_months, build_schedule, due_status, money
 from ..services.notify import notify
 from ..utils.audit import audit
@@ -137,22 +137,28 @@ def yearly_summary():
             continue
         # full-year plan from the rules, including months not generated yet
         plan = {p.month: (amt, kind) for p, amt, kind in build_schedule(max(m.joined_on, start), end, rules)}
+        # money paid in advance that isn't attached to a month yet covers the next planned months
+        allocated_all = sum(_allocated_by_due(m.id).values(), ZERO)
+        verified = money(db.session.query(db.func.coalesce(db.func.sum(PaymentSubmission.amount), 0))
+                         .filter(PaymentSubmission.member_id == m.id, PaymentSubmission.status == "verified").scalar())
+        spare = max(verified - allocated_all, ZERO)
         months, due_to_date, paid_total = [], ZERO, ZERO
         for mo in range(1, 13):
             period = date(year, mo, 1)
             d = mine.get(mo)
             if d is not None:
                 amt, p = money(d.amount_due), paid.get(d.id, ZERO)
-                status = due_status(amt, p)
-                if period > this_month and status == "unpaid":
-                    status = "upcoming"
                 kind = d.kind
             elif mo in plan:
-                amt, p, kind = plan[mo][0], ZERO, plan[mo][1]
-                status = "upcoming" if period > this_month else "unpaid"
+                amt, kind = plan[mo]
+                p = min(spare, amt) if period > this_month else ZERO
+                spare -= p
             else:
                 months.append(None)
                 continue
+            status = due_status(amt, p)
+            if period > this_month and status == "unpaid":
+                status = "upcoming"
             if period <= this_month:
                 due_to_date += amt
                 month_totals[mo]["due"] += amt
