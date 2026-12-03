@@ -24,7 +24,7 @@ export default function Yearly() {
     <>
       <PageHeader
         title={`${year} at a glance`}
-        subtitle="Every member, every month. Booster months (May and November) are marked with a dot."
+        subtitle="Every member, every month. Booster months (June and November) are marked with a dot."
         actions={
           <div className="flex items-center gap-2">
             <button className="btn-secondary px-3" onClick={() => setYear(year - 1)} aria-label="Previous year">
@@ -57,7 +57,7 @@ export default function Yearly() {
                     {MONTHS.map((m, i) => (
                       <th key={m} className="th text-center">
                         {m}
-                        {(i === 4 || i === 10) && <span className="ml-0.5 text-marigold-500">•</span>}
+                        {(i === 5 || i === 10) && <span className="ml-0.5 text-marigold-500">•</span>}
                       </th>
                     ))}
                     <th className="th text-right">Paid</th>

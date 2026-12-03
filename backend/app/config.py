@@ -27,7 +27,7 @@ class Config:
     CONTRIBUTION_START = date.fromisoformat(os.environ.get("CONTRIBUTION_START", "2025-05-01"))
     NORMAL_AMOUNT = os.environ.get("NORMAL_AMOUNT", "1000")
     BOOSTER_AMOUNT = os.environ.get("BOOSTER_AMOUNT", "2000")
-    BOOSTER_MONTHS = os.environ.get("BOOSTER_MONTHS", "5,11")
+    BOOSTER_MONTHS = os.environ.get("BOOSTER_MONTHS", "6,11")
 
     # The accountant may record money received only between these days of each month.
     # In shorter months the window ends on the last day.

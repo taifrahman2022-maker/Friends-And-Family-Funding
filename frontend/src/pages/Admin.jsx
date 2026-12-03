@@ -106,7 +106,7 @@ function Rules({ canEdit }) {
               <input name="booster_amount" type="number" min="1" step="0.01" className="input" required />
             </Field>
             <Field label="Booster months">
-              <input name="booster_months" className="input" defaultValue="5, 11" />
+              <input name="booster_months" className="input" defaultValue="6, 11" />
             </Field>
             <div className="sm:col-span-3">
               <Field label="Notes (e.g. date of the group decision)">

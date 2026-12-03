@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ErrorBox, Field } from '../components/ui'
-import { TakaSeal } from '../layouts/AppLayout'
+import Logo from '../components/Logo'
 import { useAuth } from '../services/auth'
 
 export default function Login() {
@@ -26,7 +26,7 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center bg-brand-800 p-4" style={{ backgroundImage: 'var(--stitch-bg)' }}>
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <TakaSeal size={64} />
+          <Logo tile size={88} className="rounded-2xl" />
           <h1 className="mt-4 text-3xl font-bold text-white">Friends And Family Funding</h1>
           <p className="mt-1 text-marigold-400">Ten members. One shared purse.</p>
         </div>

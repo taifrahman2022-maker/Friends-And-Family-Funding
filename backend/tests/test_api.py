@@ -3,7 +3,7 @@ import pytest
 
 pytest.importorskip("flask_sqlalchemy")
 
-# Jan-Apr 4 x 1,000 + May booster 2,000 + June 1,000
+# Jan-May 5 x 1,000 + June booster 2,000
 EXPECTED_BY_JUNE = "7000.00"
 
 
@@ -40,7 +40,8 @@ def test_wrong_password_and_lockout(client):
 def test_dues_generated_automatically(client, as_one, member_ids):
     s = summary(client, as_one, member_ids["one@faff.test"])
     assert s["expected"] == EXPECTED_BY_JUNE
-    assert [m["amount_due"] for m in s["months"]][4] == "2000.00"  # May booster
+    assert [m["amount_due"] for m in s["months"]][5] == "2000.00"  # June booster
+    assert [m["amount_due"] for m in s["months"]][4] == "1000.00"  # May is a normal month
     assert s["outstanding"] == EXPECTED_BY_JUNE
 
 

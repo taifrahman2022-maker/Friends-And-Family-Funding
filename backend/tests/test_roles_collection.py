@@ -79,7 +79,7 @@ def test_accountant_cannot_do_treasurer_work(client, roles):
 def test_monthly_collection_list(client, as_one, as_treasurer, member_ids):
     r = client.get("/api/collection", headers=as_one).get_json()
     assert r["month"] == "2026-06" and r["is_current"] and r["window"]["open"]
-    assert r["totals"]["expected"] == "4000.00" and r["totals"]["paid"] == 0
+    assert r["totals"]["expected"] == "8000.00" and r["totals"]["paid"] == 0  # June is a booster month
     assert r["can_record"] is False  # plain member
     client.post("/api/payments", json={"member_id": member_ids["one@faff.test"], "amount": "7000",
                                        "paid_on": "2026-06-15", "method": "cash", "verify_now": True},
@@ -87,9 +87,9 @@ def test_monthly_collection_list(client, as_one, as_treasurer, member_ids):
     r = client.get("/api/collection", headers=as_treasurer).get_json()
     row = next(x for x in r["rows"] if x["member_id"] == member_ids["one@faff.test"])
     assert row["status"] == "paid" and row["received_this_month"] == "7000.00"
-    assert r["totals"]["collected"] == "1000.00" and r["can_record"] is True
+    assert r["totals"]["collected"] == "2000.00" and r["can_record"] is True
     may = client.get("/api/collection?month=2026-05", headers=as_one).get_json()
-    assert may["totals"]["expected"] == "8000.00"  # booster month
+    assert may["totals"]["expected"] == "4000.00"  # normal month
 
 
 def test_yearly_summary(client, as_one, as_treasurer, member_ids):

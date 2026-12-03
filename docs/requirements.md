@@ -6,11 +6,11 @@ Source: *Friends And Family Funding — Complete Project Summary & Software Requ
 | Contribution type | Per member | Group (10) |
 |---|---|---|
 | 10 normal months × ৳1,000 | ৳10,000 | ৳100,000 |
-| May booster | ৳2,000 | ৳20,000 |
+| June booster | ৳2,000 | ৳20,000 |
 | November booster | ৳2,000 | ৳20,000 |
 | **Annual total** | **৳14,000** | **৳140,000** |
 
-The booster is ৳2,000 total, replacing the normal ৳1,000 in May and November. These figures are checked by `backend/tests/test_finance.py`.
+The booster is ৳2,000 total, replacing the normal ৳1,000 in June and November. These figures are checked by `backend/tests/test_finance.py`.
 
 ## Roles
 | Permission | Super Admin | Admin | Treasurer | Accountant | Member |

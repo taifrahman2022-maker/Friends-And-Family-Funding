@@ -86,7 +86,7 @@ class ContributionRule(db.Model):
     effective_from = db.Column(db.Date, unique=True, nullable=False)  # first day of a month
     normal_amount = db.Column(MONEY, nullable=False)
     booster_amount = db.Column(MONEY, nullable=False)
-    booster_months = db.Column(db.String(40), nullable=False, default="5,11")
+    booster_months = db.Column(db.String(40), nullable=False, default="6,11")
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 

@@ -26,7 +26,7 @@ HEADER_ALIASES = {
     "reference": "reference", "trxid": "reference", "transaction id": "reference", "ref": "reference",
     "note": "note", "notes": "note", "comment": "note",
 }
-TEMPLATE = "member,amount,paid_on,method,reference,note\nKazi Islam,2000,2025-05-05,bkash,9F3K2LQ7XZ,May 2025 booster\n"
+TEMPLATE = "member,amount,paid_on,method,reference,note\nKazi Islam,2000,2025-06-05,bkash,9F3K2LQ7XZ,June 2025 booster\n"
 
 
 def parse_date(text: str) -> date | None:

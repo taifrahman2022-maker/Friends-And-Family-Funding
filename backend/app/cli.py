@@ -61,7 +61,7 @@ def ensure_default_rule():
         db.session.add(ContributionRule(
             effective_from=cfg["CONTRIBUTION_START"].replace(day=1),
             normal_amount=Decimal(cfg["NORMAL_AMOUNT"]), booster_amount=Decimal(cfg["BOOSTER_AMOUNT"]),
-            booster_months=cfg["BOOSTER_MONTHS"], notes="Founding rule: 1,000 monthly, 2,000 in May and November",
+            booster_months=cfg["BOOSTER_MONTHS"], notes="Founding rule: 1,000 monthly, 2,000 in June and November",
         ))
 
 
@@ -77,6 +77,24 @@ def create_first_admin(email: str, name: str, password: str, joined: str | None)
     db.session.flush()
     audit("setup_completed", "user", user.id, user_id=user.id)
     db.session.commit()
+
+
+def sync_founding_rule():
+    """If the group corrects its booster months (BOOSTER_MONTHS), update the founding rule and the dues
+    already created from it. Only when there is a single rule, so later rule changes are never rewritten."""
+    rules = ContributionRule.query.all()
+    want = ",".join(str(int(m)) for m in sorted(int(x) for x in current_app.config["BOOSTER_MONTHS"].split(",") if x.strip()))
+    if len(rules) != 1 or rules[0].booster_months == want:
+        return []
+    from .services.contributions import recompute_dues
+    old = rules[0].booster_months
+    rules[0].booster_months = want
+    rules[0].notes = (rules[0].notes or "").replace("May and November", "June and November")
+    db.session.flush()
+    touched = recompute_dues()
+    audit("booster_months_changed", "contribution_rule", rules[0].id, user_id="system", before=old, after=want,
+          members_recalculated=len(touched))
+    return touched
 
 
 def register_cli(app):
@@ -113,6 +131,10 @@ def register_cli(app):
         protect_ledger()
         ensure_default_rule()
         db.session.commit()
+        changed = sync_founding_rule()
+        db.session.commit()
+        if changed:
+            click.echo(f"bootstrap: booster months updated, dues recalculated for {len(changed)} members")
         if User.query.filter_by(role="super_admin").first():
             click.echo("bootstrap: database ready")
             return

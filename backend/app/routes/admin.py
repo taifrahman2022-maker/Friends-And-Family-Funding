@@ -152,7 +152,7 @@ def send_reminders():
         rule = ContributionRule.query.order_by(ContributionRule.effective_from.desc()).first()
         amount = rule.booster_amount if rule else Decimal("2000")
         sent = notify("booster_reminder", f"Booster month: ৳{amount:,.2f} due",
-                      "May and November contributions are the booster amount instead of the normal one.",
+                      "June and November contributions are the booster amount instead of the normal one.",
                       "/payments", email=data["email"])
     audit("reminders_sent", None, None, kind=data["kind"], recipients=sent)
     db.session.commit()

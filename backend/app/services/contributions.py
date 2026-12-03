@@ -166,3 +166,28 @@ def monthly_matrix(year: int, through: date) -> dict:
         "year": year,
         "months": [{"month": f"{year}-{m:02d}", **v} for m, v in months.items()],
     }
+
+
+def recompute_dues() -> list[int]:
+    """Bring already-created dues in line with the current rules (used after a rule correction).
+
+    Returns the members whose dues changed; their payments are re-matched to months from scratch.
+    """
+    from .finance import expected_for_month
+    rules = load_rules()
+    touched = set()
+    for d in ContributionDue.query.all():
+        exp = expected_for_month(d.period, rules)
+        if exp is None:
+            continue
+        amount, kind = exp
+        if money(d.amount_due) != amount or d.kind != kind:
+            d.amount_due, d.kind = amount, kind
+            touched.add(d.member_id)
+    db.session.flush()
+    for member_id in touched:
+        due_ids = [d.id for d in ContributionDue.query.filter_by(member_id=member_id)]
+        PaymentAllocation.query.filter(PaymentAllocation.due_id.in_(due_ids or [0])).delete(synchronize_session=False)
+        db.session.flush()
+        reallocate_member(member_id)
+    return sorted(touched)

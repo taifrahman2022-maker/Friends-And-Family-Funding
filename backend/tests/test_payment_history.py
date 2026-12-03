@@ -88,7 +88,8 @@ def test_monthly_history_for_everyone(client, acc, as_one, member_ids):
     months = client.get("/api/payments/months", headers=as_one).get_json()
     assert months[0]["month"] == "2026-01" and months[-1]["month"] == "2026-06"
     may = next(m for m in months if m["month"] == "2026-05")
-    assert may["received"] == "3000.00" and may["payments"] == 2 and may["expected"] == "8000.00"
+    assert may["received"] == "3000.00" and may["payments"] == 2 and may["expected"] == "4000.00"
+    assert next(m for m in months if m["month"] == "2026-06")["expected"] == "8000.00"  # June booster
 
     h = client.get("/api/payments/history?month=2026-05", headers=as_one).get_json()
     assert h["total"] == "3000.00" and [p["member_name"] for p in h["payments"]] == ["Member Two", "Member One"]
@@ -110,11 +111,38 @@ def test_receive_money_for_a_chosen_month(client, acc, as_one, member_ids):
     jan = client.get(f"/api/payments/member-month?member_id={one}&month=2026-01", headers=as_one).get_json()
     assert jan["status"] == "unpaid" and jan["payments"] == []
 
-    # more than the month needs: the rest goes to the oldest unpaid month
+    # more than the month needs: the rest goes to the oldest unpaid months
     q = record(client, acc, one, amount="2500", paid_on="2026-06-15", for_period="2026-05", confirm_duplicate=True)
-    assert [a["period"] for a in q["allocations"]] == ["2026-05", "2026-01"]
+    assert [a["period"] for a in q["allocations"]] == ["2026-05", "2026-01", "2026-02"]
 
     # moving a payment to another month re-spreads the same money
     r = client.patch(f"/api/payments/{p['id']}", json={"for_period": "2026-02"}, headers=acc)
-    assert r.status_code == 200 and [a["period"] for a in r.get_json()["allocations"]] == ["2026-02"]
+    assert r.status_code == 200 and [a["period"] for a in r.get_json()["allocations"]] == ["2026-02", "2026-03"]
     assert client.get("/api/transactions", headers=acc).get_json()["balances"]["total"] == "3500.00"
+
+
+def test_booster_month_correction_recalculates_dues(app, client, acc, as_one, member_ids):
+    """The group started with May as a booster month by mistake; switching to June fixes existing dues."""
+    from app.cli import sync_founding_rule
+    from app.extensions import db
+    from app.models import ContributionDue, ContributionRule
+    from app.services.contributions import recompute_dues
+    one = member_ids["one@faff.test"]
+    with app.app_context():
+        rule = ContributionRule.query.one()
+        rule.booster_months = "5,11"
+        db.session.commit()
+        recompute_dues()
+        db.session.commit()
+    s = client.get(f"/api/members/{one}", headers=as_one).get_json()["summary"]
+    assert s["months"][4]["amount_due"] == "2000.00" and s["months"][5]["amount_due"] == "1000.00"
+    record(client, acc, one, amount="6000", paid_on="2026-06-15")  # Jan-May under the old rule
+    with app.app_context():
+        assert sync_founding_rule()  # config says 6,11
+        db.session.commit()
+        assert ContributionRule.query.one().booster_months == "6,11"
+        assert sync_founding_rule() == []  # nothing more to do
+    s = client.get(f"/api/members/{one}", headers=as_one).get_json()["summary"]
+    assert s["months"][4]["amount_due"] == "1000.00" and s["months"][5]["amount_due"] == "2000.00"
+    assert s["paid"] == "6000.00" and s["outstanding"] == "1000.00"
+    assert s["months"][5]["status"] == "partial"  # June: 1,000 of 2,000

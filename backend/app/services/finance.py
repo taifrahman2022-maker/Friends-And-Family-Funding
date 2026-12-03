@@ -33,7 +33,7 @@ class Rule:
     effective_from: date
     normal_amount: Decimal
     booster_amount: Decimal
-    booster_months: tuple[int, ...] = (5, 11)
+    booster_months: tuple[int, ...] = (6, 11)
 
 
 def month_start(d: date) -> date:

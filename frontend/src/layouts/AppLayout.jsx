@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { api } from '../services/api'
 import { useAuth } from '../services/auth'
+import Logo from '../components/Logo'
 import { ROLE_LABELS } from '../utils/format'
 
 // Grouped by what people come here to do: money first, then the group's shared life.
@@ -31,18 +32,6 @@ const GROUPS = [
   },
   { name: 'Manage', finance: true, items: [{ to: '/admin', label: 'Admin' }] },
 ]
-
-export function TakaSeal({ size = 40 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="19" fill="#145E42" />
-      <circle cx="20" cy="20" r="14.5" fill="none" stroke="#E3A13A" strokeWidth="1.6" strokeDasharray="3 2.4" />
-      <text x="20" y="26.5" textAnchor="middle" fontSize="18" fontWeight="700" fill="#E3A13A" fontFamily="Hind Siliguri, sans-serif">
-        ৳
-      </text>
-    </svg>
-  )
-}
 
 export default function AppLayout() {
   const { user, logout, isFinance } = useAuth()
@@ -121,7 +110,7 @@ export default function AppLayout() {
 
   const brand = (
     <div className="flex items-center gap-3">
-      <TakaSeal />
+      <Logo tile size={44} />
       <div className="leading-tight">
         <div className="text-[17px] font-bold text-white">Friends And Family</div>
         <div className="text-[13px] text-marigold-400">Funding circle</div>
@@ -140,7 +129,7 @@ export default function AppLayout() {
 
       <header className="sticky top-0 z-40 flex items-center justify-between bg-brand-800 px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2">
-          <TakaSeal size={32} />
+          <Logo tile size={32} />
           <span className="font-bold text-white">FAFF</span>
           {unread > 0 && <span className="rounded-full bg-flag-500 px-2 text-xs font-bold text-white">{unread}</span>}
         </div>

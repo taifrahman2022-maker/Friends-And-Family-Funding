@@ -145,7 +145,7 @@ class RuleSchema(StrictSchema):
     effective_from = fields.Date(required=True)
     normal_amount = Money(required=True)
     booster_amount = Money(required=True)
-    booster_months = fields.List(fields.Integer(validate=validate.Range(1, 12)), load_default=[5, 11])
+    booster_months = fields.List(fields.Integer(validate=validate.Range(1, 12)), load_default=[6, 11])
     notes = fields.String(load_default=None)
 
     @validates("effective_from")
