@@ -1,6 +1,7 @@
 """Command-line setup:  flask --app wsgi setup  |  flask --app wsgi generate-dues 2026-12"""
 from decimal import Decimal
 import getpass
+import os
 
 import click
 from flask import current_app
@@ -45,6 +46,20 @@ def ensure_default_rule():
         ))
 
 
+def create_first_admin(email: str, name: str, password: str, joined: str | None):
+    from datetime import date
+    member = Member(full_name=name, email=email.lower(), is_founding=True,
+                    joined_on=date.fromisoformat(joined) if joined else current_app.config["CONTRIBUTION_START"])
+    db.session.add(member)
+    db.session.flush()
+    user = User(email=email.lower(), role="super_admin", member_id=member.id,
+                password_hash=generate_password_hash(password))
+    db.session.add(user)
+    db.session.flush()
+    audit("setup_completed", "user", user.id, user_id=user.id)
+    db.session.commit()
+
+
 def register_cli(app):
     @app.cli.command("setup")
     @click.option("--admin-email", prompt="Super Admin email")
@@ -62,18 +77,30 @@ def register_cli(app):
         password = getpass.getpass("Super Admin password (10+ characters): ")
         if len(password) < 10 or password != getpass.getpass("Repeat password: "):
             raise click.ClickException("Passwords must match and be at least 10 characters")
-        from datetime import date
-        member = Member(full_name=admin_name, email=admin_email.lower(), is_founding=True,
-                        joined_on=date.fromisoformat(joined) if joined else current_app.config["CONTRIBUTION_START"])
-        db.session.add(member)
-        db.session.flush()
-        user = User(email=admin_email.lower(), role="super_admin", member_id=member.id,
-                    password_hash=generate_password_hash(password))
-        db.session.add(user)
-        db.session.flush()
-        audit("setup_completed", "user", user.id, user_id=user.id)
-        db.session.commit()
+        create_first_admin(admin_email, admin_name, password, joined)
         click.echo(f"Ready. Log in as {admin_email} and add the other members from the Members page.")
+
+    @app.cli.command("bootstrap")
+    def bootstrap():
+        """Non-interactive setup for hosting (runs before every start; safe to repeat).
+
+        Creates tables, ledger protection and the default rule. The first time, it also creates
+        the Super Admin from ADMIN_EMAIL, ADMIN_NAME and ADMIN_PASSWORD. Remove ADMIN_PASSWORD
+        from the host's settings after the first successful login.
+        """
+        db.create_all()
+        protect_ledger()
+        ensure_default_rule()
+        db.session.commit()
+        if User.query.filter_by(role="super_admin").first():
+            click.echo("bootstrap: database ready")
+            return
+        email, name, password = (os.environ.get(k, "").strip() for k in ("ADMIN_EMAIL", "ADMIN_NAME", "ADMIN_PASSWORD"))
+        if not (email and name and len(password) >= 10):
+            click.echo("bootstrap: no Super Admin yet. Set ADMIN_EMAIL, ADMIN_NAME and ADMIN_PASSWORD (10+ chars).")
+            return
+        create_first_admin(email, name, password, os.environ.get("ADMIN_JOINED") or None)
+        click.echo(f"bootstrap: Super Admin {email} created")
 
     @app.cli.command("generate-dues")
     @click.argument("through", required=False)

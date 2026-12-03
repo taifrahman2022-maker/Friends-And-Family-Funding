@@ -68,16 +68,18 @@ cd backend && pytest          # money logic, exports, and full API workflow (SQL
 cd frontend && npm test       # formatting helpers
 ```
 
-## Deploy on Render
+## Deploy (Render + Neon)
 
-1. Push this repository to a **private** GitHub repo (this repository).
-2. In Render: **New → Blueprint**, pick the repo. `render.yaml` creates the database, API and website.
-3. Set `FRONTEND_URL` and `CORS_ORIGINS` on **faff-api** to the faff-web URL, and `VITE_API_URL` on **faff-web** to the faff-api URL. Redeploy both.
-4. Run the one-time setup against the Render database from your computer:
-   `DATABASE_URL="<Render external connection string>" SECRET_KEY="<the value Render generated>" flask --app wsgi setup`
-5. Turn on database backups in Render and download one monthly.
+1. **Neon:** create a project (region close to Bangladesh, e.g. Singapore). Copy the **pooled** connection string from *Connect*.
+2. **Render:** *New → Blueprint*, pick this repo and branch `main`. Fill in:
+   - `DATABASE_URL`: the Neon connection string
+   - `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (10+ characters): the first Super Admin
+   - `FRONTEND_URL` and `CORS_ORIGINS`: `https://faff-web.onrender.com`
+   - `VITE_API_URL`: `https://faff-api.onrender.com`
+3. When both services are live, check the real addresses Render gave them. If they differ from the ones above, correct the three URL settings and redeploy.
+4. Open the website, log in as the Super Admin, then **delete `ADMIN_PASSWORD`** from faff-api's environment settings.
 
-Use a paid database plan for real money records; free databases expire.
+On every start the API runs `flask --app wsgi bootstrap`, which creates the tables, the ledger protection trigger and the default contribution rule. It creates the Super Admin only once. Free Render services sleep when idle, so the first visit after a quiet period takes about a minute.
 
 ## Before using it for real money
 Test the calculations against your existing records, try each role's permissions with a test account, confirm a backup restores, and only then switch over. Keep the old spreadsheet in parallel for the first two months.

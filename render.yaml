@@ -1,30 +1,35 @@
-# Render Blueprint: API (Flask), website (static React build) and PostgreSQL.
-# After the first deploy, set FRONTEND_URL / CORS_ORIGINS on faff-api to the faff-web URL,
-# and VITE_API_URL on faff-web to the faff-api URL, then redeploy both.
-databases:
-  - name: faff-db
-    databaseName: faff
-    user: faff
-    # Use a paid plan for real money records: free databases expire and have no backups.
-    plan: basic-256mb
-
+# Render Blueprint: API (Flask) + website (static React build). The database is on Neon.
+#
+# Values marked "sync: false" are asked for when you create the Blueprint:
+#   DATABASE_URL   Neon connection string (Neon dashboard → Connect → pooled connection)
+#   ADMIN_EMAIL / ADMIN_NAME / ADMIN_PASSWORD   the first Super Admin, created on first start.
+#                  Delete ADMIN_PASSWORD from Render after you have logged in once.
+#   FRONTEND_URL / CORS_ORIGINS   the faff-web address, e.g. https://faff-web.onrender.com
+#   VITE_API_URL   the faff-api address, e.g. https://faff-api.onrender.com
 services:
   - type: web
     name: faff-api
     runtime: python
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn wsgi:app --workers 2 --timeout 60
+    # bootstrap is safe to repeat: it creates tables, ledger protection and the default rule,
+    # and the first Super Admin only if none exists yet.
+    startCommand: flask --app wsgi bootstrap && gunicorn wsgi:app --workers 2 --timeout 60
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
-      - key: DATABASE_URL
-        fromDatabase:
-          name: faff-db
-          property: connectionString
       - key: SECRET_KEY
         generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ORIGINS
