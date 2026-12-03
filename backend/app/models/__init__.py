@@ -15,7 +15,7 @@ from ..extensions import db
 
 MONEY = db.Numeric(14, 2)
 
-ROLES = ("super_admin", "treasurer", "member")
+ROLES = ("super_admin", "admin", "treasurer", "accountant", "member")
 PAYMENT_METHODS = ("cash", "bkash", "nagad", "bank_transfer", "other")
 FUND_ACCOUNTS = ("cash", "bank", "bkash", "nagad", "other")
 METHOD_TO_ACCOUNT = {"cash": "cash", "bkash": "bkash", "nagad": "nagad", "bank_transfer": "bank", "other": "other"}

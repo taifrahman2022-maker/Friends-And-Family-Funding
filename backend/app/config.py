@@ -29,6 +29,10 @@ class Config:
     BOOSTER_AMOUNT = os.environ.get("BOOSTER_AMOUNT", "2000")
     BOOSTER_MONTHS = os.environ.get("BOOSTER_MONTHS", "5,11")
 
+    # The accountant may record money received only between these days of each month.
+    # In shorter months the window ends on the last day.
+    COLLECTION_START_DAY = int(os.environ.get("COLLECTION_START_DAY", "15"))
+    COLLECTION_END_DAY = int(os.environ.get("COLLECTION_END_DAY", "30"))
     MAX_CONTENT_LENGTH = 6 * 1024 * 1024  # uploads are limited to 5 MB per file
     MAX_FAILED_LOGINS = 5
     LOCKOUT_MINUTES = 15

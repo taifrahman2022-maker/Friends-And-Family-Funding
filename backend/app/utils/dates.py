@@ -17,6 +17,11 @@ def current_month() -> date:
     return date(t.year, t.month, 1)
 
 
+def collection_window(on: date | None = None) -> dict:
+    from ..services.finance import collection_window as window
+    return window(on or today(), current_app.config["COLLECTION_START_DAY"], current_app.config["COLLECTION_END_DAY"])
+
+
 def parse_month(value: str) -> date:
     """'2026-05' -> date(2026, 5, 1)"""
     year, month = value.split("-")[:2]

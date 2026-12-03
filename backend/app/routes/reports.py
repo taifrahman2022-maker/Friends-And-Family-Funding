@@ -21,7 +21,23 @@ def _fresh_month():
 @bp.get("/dashboard")
 @login_required()
 def get_dashboard():
-    return jsonify(dashboard(_fresh_month()))
+    from flask import g
+    from ..models import Member
+    from ..services.contributions import member_summary
+    from .collection import _window_dict, maybe_send_window_reminder
+    through = _fresh_month()
+    maybe_send_window_reminder()
+    data = dashboard(through)
+    data["window"] = _window_dict()
+    me = db.session.get(Member, g.user.member_id) if g.user.member_id else None
+    if me is not None:
+        s = member_summary(me, through)
+        this = next((x for x in s["months"] if x["period"] == through.strftime("%Y-%m")), None)
+        data["me"] = {
+            "member_id": me.id, "outstanding": s["outstanding"], "credit": s["credit"],
+            "pending_amount": s["pending_amount"], "this_month": this,
+        }
+    return jsonify(data)
 
 
 def _report():

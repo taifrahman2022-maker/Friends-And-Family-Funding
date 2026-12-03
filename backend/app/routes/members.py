@@ -7,7 +7,7 @@ from ..schemas import MemberCreateSchema, MemberUpdateSchema
 from ..serializers import member_dict, payment_dict
 from ..services.contributions import generate_dues, member_summary
 from ..utils.audit import audit
-from ..utils.auth import ADMIN_ROLES, is_finance, login_required
+from ..utils.auth import ADMIN_ROLES, check_role_change, is_finance, login_required
 from ..utils.dates import current_month
 from ..utils.errors import ApiError
 
@@ -49,6 +49,8 @@ def create_member():
     db.session.add(m)
     db.session.flush()
     if data["create_login"]:
+        if data["role"] != "member":
+            check_role_change(g.user, data["role"])
         if User.query.filter(db.func.lower(User.email) == data["email"].lower()).first():
             raise ApiError("An account with this email already exists", 409)
         db.session.add(User(email=data["email"].lower(), role=data["role"], member_id=m.id,

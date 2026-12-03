@@ -12,7 +12,7 @@ from ..schemas import GenerateDuesSchema, InviteSchema, RuleSchema, UserUpdateSc
 from ..serializers import audit_dict, user_dict
 from ..services.contributions import generate_dues
 from ..utils.audit import audit
-from ..utils.auth import ADMIN_ROLES, FINANCE_ROLES, login_required
+from ..utils.auth import ADMIN_ROLES, FINANCE_ROLES, check_role_change, login_required
 from ..utils.dates import parse_month
 from ..utils.errors import ApiError
 from .auth import hash_token
@@ -30,6 +30,8 @@ def create_invitation():
         raise ApiError("Member not found", 404)
     if member.user is not None:
         raise ApiError("This member already has a login", 409)
+    if data["role"] != "member":
+        check_role_change(g.user, data["role"])
     token = secrets.token_urlsafe(32)
     inv = Invitation(member_id=member.id, email=data["email"].lower(), role=data["role"],
                      token_hash=hash_token(token), created_by_id=g.user.id,
@@ -56,8 +58,12 @@ def update_user(user_id):
     user = db.session.get(User, user_id)
     if user is None:
         raise ApiError("User not found", 404)
-    if user.id == g.user.id and (data.get("role", "super_admin") != "super_admin" or data.get("is_active") is False):
-        raise ApiError("You cannot remove your own Super Admin access", 409)
+    if user.id == g.user.id and (("role" in data and data["role"] != user.role) or data.get("is_active") is False):
+        raise ApiError("You cannot change your own role or disable your own account", 409)
+    if g.user.role != "super_admin" and user.role in ("super_admin", "admin") and user.id != g.user.id:
+        raise ApiError("Only the Super Admin can change another Admin's account", 403)
+    if "role" in data and data["role"] != user.role:
+        check_role_change(g.user, data["role"], user)
     changes = {}
     if "role" in data:
         changes["role"] = [user.role, data["role"]]

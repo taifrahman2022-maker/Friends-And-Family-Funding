@@ -51,9 +51,48 @@ def login_required(*roles: str):
     return decorator
 
 
-FINANCE_ROLES = ("treasurer", "super_admin")
-ADMIN_ROLES = ("super_admin",)
+# Role ladder, highest first:
+#   super_admin  owner; the only one who can appoint or remove Admins
+#   admin        controls everything else (appointed by the Super Admin)
+#   treasurer    verifies payments, records expenses, investments, meetings
+#   accountant   records money received, only in the monthly collection window (one per group)
+#   member       submits own payments, votes, views everything shared
+FINANCE_ROLES = ("treasurer", "admin", "super_admin")
+ADMIN_ROLES = ("super_admin", "admin")
+RECEIVE_ROLES = FINANCE_ROLES + ("accountant",)
+TOP_ROLES = ("super_admin", "admin")  # only the Super Admin can grant or change these
 
 
 def is_finance(user: User) -> bool:
     return user.role in FINANCE_ROLES
+
+
+def can_receive(user: User) -> bool:
+    return user.role in RECEIVE_ROLES
+
+
+def require_collection_window(user: User):
+    """The accountant may record or verify money received only inside the monthly window."""
+    if user.role != "accountant":
+        return
+    from .dates import collection_window
+    w = collection_window()
+    if not w["open"]:
+        raise ApiError(f"The accountant can record payments only from the {w['start_day']}th to the "
+                       f"{w['end_day']}th of the month. Next window opens {w['next_open']:%d %b %Y}.", 403)
+
+
+def check_role_change(actor: User, new_role: str, target: User | None = None):
+    """Who may give which role. Raises ApiError when not allowed."""
+    if actor.role not in ADMIN_ROLES:
+        raise ApiError("Only an Admin can change roles", 403)
+    if actor.role != "super_admin" and (new_role in TOP_ROLES or (target is not None and target.role in TOP_ROLES)):
+        raise ApiError("Only the Super Admin can appoint, change or remove Admins", 403)
+    if new_role == "accountant":
+        q = User.query.filter(User.role == "accountant", User.is_active.is_(True))
+        if target is not None:
+            q = q.filter(User.id != target.id)
+        other = q.first()
+        if other:
+            name = other.member.full_name if other.member else other.email
+            raise ApiError(f"{name} is already the accountant. Change their role first.", 409)

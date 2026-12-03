@@ -101,3 +101,15 @@ def test_floats_rejected_for_money():
 
 def test_transaction_reference_format():
     assert transaction_reference(2026, 42) == "TXN-2026-000042"
+
+
+def test_collection_window():
+    from app.services.finance import collection_window
+    w = collection_window(date(2026, 12, 14))
+    assert not w["open"] and w["next_open"] == date(2026, 12, 15)
+    w = collection_window(date(2026, 12, 15))
+    assert w["open"] and w["days_left"] == 16 and w["end"] == date(2026, 12, 30)
+    w = collection_window(date(2026, 12, 31))
+    assert not w["open"] and w["next_open"] == date(2027, 1, 15)
+    w = collection_window(date(2027, 2, 28))  # short month: window ends on the 28th
+    assert w["open"] and w["end"] == date(2027, 2, 28) and w["days_left"] == 1

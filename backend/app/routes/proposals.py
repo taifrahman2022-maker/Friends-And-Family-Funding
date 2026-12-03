@@ -118,7 +118,7 @@ def vote(pid):
 @login_required()
 def withdraw(pid):
     p = _get(pid)
-    if p.proposed_by_id != g.user.id and g.user.role != "super_admin":
+    if p.proposed_by_id != g.user.id and g.user.role not in ("super_admin", "admin"):
         raise ApiError("Only the person who proposed it (or the Super Admin) can withdraw it", 403)
     if p.status != "open":
         raise ApiError("Only open proposals can be withdrawn", 409)

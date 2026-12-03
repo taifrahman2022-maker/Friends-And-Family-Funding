@@ -15,7 +15,7 @@ from ..services.contributions import generate_dues, reallocate_member
 from ..services.finance import money
 from ..services.notify import notify
 from ..utils.audit import audit
-from ..utils.auth import FINANCE_ROLES, is_finance, login_required
+from ..utils.auth import FINANCE_ROLES, RECEIVE_ROLES, can_receive, login_required, require_collection_window
 from ..utils.dates import current_month, today
 from ..utils.errors import ApiError
 
@@ -39,7 +39,7 @@ def list_payments():
         q = q.filter_by(status=status)
     if member_id:
         q = q.filter_by(member_id=member_id)
-    if not is_finance(g.user):
+    if not can_receive(g.user):
         # Members see their own submissions in full; others' verified payments are visible on member pages.
         q = q.filter_by(member_id=g.user.member_id)
     rows = q.order_by(PaymentSubmission.created_at.desc()).limit(500).all()
@@ -99,13 +99,15 @@ def submit_payment():
     data = PaymentCreateSchema().load(request.get_json(silent=True) or {})
     if data.get("reference"):
         data["reference"] = data["reference"].strip()
-    if is_finance(g.user):
+    if can_receive(g.user):
         member_id = data["member_id"] or g.user.member_id
+        if member_id != g.user.member_id or data["verify_now"]:
+            require_collection_window(g.user)
     else:
         if data["member_id"] not in (None, g.user.member_id):
             raise ApiError("Members can only submit their own payments", 403)
         if data["verify_now"]:
-            raise ApiError("Only the treasurer can verify payments", 403)
+            raise ApiError("Only the treasurer or accountant can verify payments", 403)
         member_id = g.user.member_id
     member = db.session.get(Member, member_id) if member_id else None
     if member is None:
@@ -127,14 +129,15 @@ def submit_payment():
     else:
         notify("payment_submitted", f"New payment to verify: {member.full_name}",
                f"৳{p.amount:,.2f} via {p.method}", "/payments?status=pending",
-               roles=["treasurer", "super_admin"], exclude_user_id=g.user.id)
+               roles=list(RECEIVE_ROLES), exclude_user_id=g.user.id)
     db.session.commit()
     return jsonify(payment_dict(p)), 201
 
 
 @bp.post("/<int:payment_id>/verify")
-@login_required(*FINANCE_ROLES)
+@login_required(*RECEIVE_ROLES)
 def verify_payment(payment_id):
+    require_collection_window(g.user)
     data = VerifySchema().load(request.get_json(silent=True) or {})
     p = _get(payment_id)
     _verify(p, data.get("account"))
@@ -143,8 +146,9 @@ def verify_payment(payment_id):
 
 
 @bp.post("/<int:payment_id>/reject")
-@login_required(*FINANCE_ROLES)
+@login_required(*RECEIVE_ROLES)
 def reject_payment(payment_id):
+    require_collection_window(g.user)
     data = ReasonSchema().load(request.get_json(silent=True) or {})
     p = _get(payment_id)
     if p.status != "pending":

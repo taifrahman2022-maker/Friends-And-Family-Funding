@@ -36,6 +36,17 @@ def protect_ledger():
             conn.execute(text(PROTECT_SQL))
 
 
+def migrate_schema():
+    """Small in-place changes for databases created by an earlier version (Postgres only; idempotent)."""
+    if db.engine.dialect.name != "postgresql":
+        return
+    from .models import ROLES
+    roles = ", ".join(f"'{r}'" for r in ROLES)
+    with db.engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users DROP CONSTRAINT IF EXISTS ck_users_role"))
+        conn.execute(text(f"ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ({roles}))"))
+
+
 def ensure_default_rule():
     if ContributionRule.query.count() == 0:
         cfg = current_app.config
@@ -68,6 +79,7 @@ def register_cli(app):
     def setup(admin_email, admin_name, joined):
         """Create tables, protect the ledger, add the default contribution rule and the first Super Admin."""
         db.create_all()
+        migrate_schema()
         protect_ledger()
         ensure_default_rule()
         if User.query.filter_by(role="super_admin").first():
@@ -89,6 +101,7 @@ def register_cli(app):
         from the host's settings after the first successful login.
         """
         db.create_all()
+        migrate_schema()
         protect_ledger()
         ensure_default_rule()
         db.session.commit()

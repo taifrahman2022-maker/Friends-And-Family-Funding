@@ -220,3 +220,30 @@ def investment_position(invested: Decimal, capital_returned: Decimal, profit_rec
         "net_cash": money(capital_returned + profit_received - invested),
         "undistributed_profit": money(profit_received - distributed),
     }
+
+
+# --------------------------------------------------------------------------
+# Monthly collection window (accountant)
+# --------------------------------------------------------------------------
+
+def collection_window(on: date, start_day: int = 15, end_day: int = 30) -> dict:
+    """The days of the month when money received may be recorded by the accountant.
+
+    The end day is capped at the month's last day (so February's window ends on the 28th/29th).
+    """
+    import calendar
+    last = calendar.monthrange(on.year, on.month)[1]
+    start = date(on.year, on.month, min(start_day, last))
+    end = date(on.year, on.month, min(end_day, last))
+    is_open = start <= on <= end
+    if on < start:
+        next_open = start
+    elif is_open:
+        next_open = start
+    else:
+        nxt = add_months(date(on.year, on.month, 1), 1)
+        next_open = date(nxt.year, nxt.month, min(start_day, calendar.monthrange(nxt.year, nxt.month)[1]))
+    return {
+        "open": is_open, "start": start, "end": end, "start_day": start_day, "end_day": end_day,
+        "days_left": (end - on).days + 1 if is_open else 0, "next_open": next_open,
+    }
