@@ -52,6 +52,7 @@ def migrate_schema():
         conn.execute(text("ALTER TABLE document_files ADD COLUMN IF NOT EXISTS thumb BYTEA"))
         conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ"))
         conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS for_period DATE"))
+        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ"))
         conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS edited_by_id INTEGER REFERENCES users(id)"))
 
 

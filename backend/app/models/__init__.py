@@ -40,6 +40,7 @@ class User(db.Model):
     member_id = db.Column(db.Integer, db.ForeignKey("members.id"), unique=True)
     failed_logins = db.Column(db.Integer, nullable=False, default=0)
     locked_until = db.Column(db.DateTime(timezone=True))
+    password_changed_at = db.Column(db.DateTime(timezone=True))  # sessions older than this are signed out
     last_login_at = db.Column(db.DateTime(timezone=True))
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 

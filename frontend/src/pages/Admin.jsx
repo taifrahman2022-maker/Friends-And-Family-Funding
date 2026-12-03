@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ErrorBox, Field, PageHeader, Select, Table } from '../components/ui'
+import PasswordModal from '../components/PasswordModal'
 import { api, download } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
@@ -131,6 +132,7 @@ function Users() {
   const { user: me } = useAuth()
   const { data, error, reload } = useApi('/api/admin/users')
   const [actionError, setActionError] = useState(null)
+  const [changing, setChanging] = useState(null)
   async function update(u, body) {
     try {
       await api.patch(`/api/admin/users/${u.id}`, body)
@@ -168,19 +170,16 @@ function Users() {
                   {u.is_active ? 'Disable' : 'Enable'}
                 </button>
               )}
-              <button
-                className="btn-secondary px-2 py-1"
-                onClick={() => {
-                  const pw = window.prompt(`New temporary password for ${u.email} (10+ characters):`)
-                  if (pw) update(u, { reset_password: pw })
-                }}
-              >
-                Reset password
-              </button>
+              {u.id !== me.id && (me.role === 'super_admin' || !['super_admin', 'admin'].includes(u.role)) && (
+                <button className="btn-secondary px-2 py-1" onClick={() => setChanging(u)}>
+                  Change password
+                </button>
+              )}
             </td>
           </tr>
         ))}
       </Table>
+      {changing && <PasswordModal userId={changing.id} name={changing.member_name || changing.email} email={changing.email} onClose={() => setChanging(null)} />}
     </section>
   )
 }

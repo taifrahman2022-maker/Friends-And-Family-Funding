@@ -12,7 +12,8 @@ def user_dict(u: User) -> dict:
 def member_dict(m: Member, include_private: bool = True) -> dict:
     d = {
         "id": m.id, "full_name": m.full_name, "joined_on": m.joined_on, "is_founding": m.is_founding,
-        "status": m.status, "has_login": m.user is not None,
+        "status": m.status, "has_login": m.user is not None, "user_id": m.user.id if m.user else None,
+        "login_email": m.user.email if m.user else None,
         "role": m.user.role if m.user else None,
         "phone": m.phone, "email": m.email,  # contact details are shared within the group
     }

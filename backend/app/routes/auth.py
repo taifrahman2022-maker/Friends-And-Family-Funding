@@ -9,7 +9,7 @@ from ..models import Invitation, User
 from ..schemas import AcceptInviteSchema, ChangePasswordSchema, LoginSchema
 from ..serializers import user_dict
 from ..utils.audit import audit
-from ..utils.auth import issue_token, login_required
+from ..utils.auth import issue_token, login_required, set_password
 from ..utils.errors import ApiError
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
@@ -62,10 +62,13 @@ def change_password():
     data = ChangePasswordSchema().load(request.get_json(silent=True) or {})
     if not check_password_hash(g.user.password_hash, data["current_password"]):
         raise ApiError("Current password is incorrect", 400)
-    g.user.password_hash = generate_password_hash(data["new_password"])
+    if data["current_password"] == data["new_password"]:
+        raise ApiError("Choose a password different from the current one", 422)
+    set_password(g.user, data["new_password"])
     audit("password_changed", "user", g.user.id)
     db.session.commit()
-    return jsonify({"ok": True})
+    # a fresh session for this device; every other device is signed out
+    return jsonify({"ok": True, "token": issue_token(g.user), "user": user_dict(g.user)})
 
 
 def hash_token(token: str) -> str:

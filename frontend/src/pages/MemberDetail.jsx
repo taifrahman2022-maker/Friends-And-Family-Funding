@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge, ErrorBox, Loading, PageHeader, StatCard, Table } from '../components/ui'
+import PasswordModal from '../components/PasswordModal'
 import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
@@ -8,10 +9,11 @@ import { bdt, dateLabel, labelOf, METHODS, monthLabel } from '../utils/format'
 
 export default function MemberDetail() {
   const { id } = useParams()
-  const { isAdmin } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [year, setYear] = useState('')
   const { data: m, error, loading, reload } = useApi(`/api/members/${id}${year ? `?year=${year}` : ''}`)
   const [actionError, setActionError] = useState(null)
+  const [changingPw, setChangingPw] = useState(false)
 
   if (loading && !m) return <Loading />
   if (error) return <ErrorBox error={error} />
@@ -54,6 +56,11 @@ export default function MemberDetail() {
               {!m.has_login && (
                 <button className="btn-secondary" onClick={invite}>
                   Create invite link
+                </button>
+              )}
+              {m.has_login && m.user_id && m.user_id !== user.id && (
+                <button className="btn-secondary" onClick={() => setChangingPw(true)}>
+                  Change password
                 </button>
               )}
               <button className="btn-secondary" onClick={toggleStatus}>
@@ -121,6 +128,7 @@ export default function MemberDetail() {
           </tr>
         ))}
       </Table>
+      {changingPw && <PasswordModal userId={m.user_id} name={m.full_name} email={m.login_email} onClose={() => setChangingPw(false)} />}
     </>
   )
 }

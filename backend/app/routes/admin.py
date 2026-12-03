@@ -12,7 +12,7 @@ from ..schemas import GenerateDuesSchema, InviteSchema, RuleSchema, UserUpdateSc
 from ..serializers import audit_dict, user_dict
 from ..services.contributions import generate_dues
 from ..utils.audit import audit
-from ..utils.auth import ADMIN_ROLES, FINANCE_ROLES, check_role_change, login_required
+from ..utils.auth import ADMIN_ROLES, FINANCE_ROLES, check_role_change, login_required, set_password
 from ..utils.dates import parse_month
 from ..utils.errors import ApiError
 from .auth import hash_token
@@ -72,9 +72,12 @@ def update_user(user_id):
         changes["is_active"] = [user.is_active, data["is_active"]]
         user.is_active = data["is_active"]
     if "reset_password" in data:
-        user.password_hash = generate_password_hash(data["reset_password"])
-        user.failed_logins, user.locked_until = 0, None
+        set_password(user, data["reset_password"])
         changes["password"] = "reset"
+        from ..services.notify import notify
+        notify("password_reset", "Your password was changed by an Admin",
+               "If you didn't ask for this, contact an Admin.", "/account", member_ids=[user.member_id]
+               if user.member_id else [], exclude_user_id=g.user.id)
     audit("user_updated", "user", user.id, **changes)
     db.session.commit()
     return jsonify(user_dict(user))

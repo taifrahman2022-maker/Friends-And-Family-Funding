@@ -102,9 +102,14 @@ export default function AppLayout() {
       <div className="stitch-light mb-4" />
       <div className="truncate font-semibold text-white">{user.member_name || user.email}</div>
       <div className="text-sm text-marigold-400">{ROLE_LABELS[user.role]}</div>
-      <button onClick={logout} className="mt-2 text-sm text-brand-200 underline-offset-2 hover:text-white hover:underline">
-        Log out
-      </button>
+      <div className="mt-2 flex gap-4 text-sm">
+        <NavLink to="/account" onClick={() => setOpen(false)} className="text-brand-200 underline-offset-2 hover:text-white hover:underline">
+          My account
+        </NavLink>
+        <button onClick={logout} className="text-brand-200 underline-offset-2 hover:text-white hover:underline">
+          Log out
+        </button>
+      </div>
     </div>
   )
 

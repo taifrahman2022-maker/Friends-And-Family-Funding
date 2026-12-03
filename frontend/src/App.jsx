@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Loading } from './components/ui'
 import AppLayout from './layouts/AppLayout'
+import Account from './pages/Account'
 import Collection from './pages/Collection'
 import AcceptInvite from './pages/AcceptInvite'
 import Admin from './pages/Admin'
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="meetings" element={<Meetings />} />
         <Route path="meetings/:id" element={<MeetingDetail />} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="account" element={<Account />} />
         <Route path="reports" element={<Reports />} />
         {isFinance && <Route path="admin" element={<Admin />} />}
         <Route path="*" element={<Navigate to="/" replace />} />

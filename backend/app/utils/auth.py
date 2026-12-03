@@ -21,6 +21,14 @@ def issue_token(user: User) -> str:
     return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
 
 
+def set_password(user: User, raw: str) -> None:
+    """Change a password and sign the account out everywhere else (older login sessions stop working)."""
+    from werkzeug.security import generate_password_hash
+    user.password_hash = generate_password_hash(raw)
+    user.password_changed_at = datetime.now(timezone.utc)
+    user.failed_logins, user.locked_until = 0, None
+
+
 def _current_user() -> User:
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
@@ -35,6 +43,12 @@ def _current_user() -> User:
     user = db.session.get(User, int(payload["sub"]))
     if user is None or not user.is_active:
         raise ApiError("Account is not active", 401)
+    changed = user.password_changed_at
+    if changed is not None:
+        if changed.tzinfo is None:  # SQLite drops the time zone
+            changed = changed.replace(tzinfo=timezone.utc)
+        if int(payload.get("iat", 0)) < int(changed.timestamp()):
+            raise ApiError("Your password was changed. Please log in again.", 401)
     return user
 
 
