@@ -61,9 +61,9 @@ def test_accountant_records_only_inside_window(app, client, roles, member_ids, a
         r = client.post("/api/payments", json={**body, "paid_on": "2026-06-09"}, headers=acc)
         assert r.status_code == 403 and "15th" in r.get_json()["error"]
         assert client.post(f"/api/payments/{pending}/verify", json={}, headers=acc).status_code == 403
-        # the accountant can still submit their own payment like any member
+        # outside the window the accountant can't record anything, even for themselves
         own = {"amount": "1000", "paid_on": "2026-06-09", "method": "cash"}
-        assert client.post("/api/payments", json=own, headers=acc).status_code == 201
+        assert client.post("/api/payments", json=own, headers=acc).status_code == 403
     finally:
         app.config["FIXED_TODAY"] = date(2026, 6, 15)
     assert client.post(f"/api/payments/{pending}/verify", json={}, headers=acc).status_code == 200

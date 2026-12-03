@@ -48,10 +48,7 @@ def list_payments():
 
 def _duplicate_check(data, member_id):
     active = PaymentSubmission.status.in_(["pending", "verified"])
-    if data["method"] != "cash":
-        if not data.get("reference"):
-            raise ApiError("Please enter the transaction ID / reference for bKash, Nagad, bank or other payments", 422,
-                           {"reference": ["Required for non-cash payments"]})
+    if data.get("reference"):
         clash = PaymentSubmission.query.filter(
             active, PaymentSubmission.method == data["method"],
             db.func.lower(PaymentSubmission.reference) == data["reference"].strip().lower(),
@@ -88,32 +85,41 @@ def _verify(p: PaymentSubmission, account: str | None):
     generate_dues(current_month(), [p.member_id])
     reallocate_member(p.member_id)
     audit("payment_verified", "payment", p.id, amount=p.amount, transaction=txn.reference)
-    notify("payment_verified", f"Payment verified: ৳{p.amount:,.2f}",
-           f"Your {p.method} payment of {p.paid_on:%d %b %Y} has been verified.",
+    notify("payment_verified", f"Payment received: ৳{p.amount:,.2f}",
+           f"Your {p.method} payment of {p.paid_on:%d %b %Y} has been recorded.",
            f"/members/{p.member_id}", member_ids=[p.member_id], exclude_user_id=g.user.id)
+
+
+RECORD_METHODS = ("cash", "bkash", "nagad")
 
 
 @bp.post("")
 @login_required()
 def submit_payment():
-    data = PaymentCreateSchema().load(request.get_json(silent=True) or {})
+    """The accountant records money received (bKash, Nagad or hand cash), optionally with a photo or
+    screenshot. It counts as verified straight away. A payment for the recorder's own account waits
+    for someone else to verify it. Admins can record at any time; the accountant only in the window."""
+    if not can_receive(g.user):
+        raise ApiError("Payments are recorded by the accountant. Pay by bKash, Nagad or hand cash and "
+                       "they will record it.", 403)
+    is_form = bool(request.content_type and request.content_type.startswith("multipart/form-data"))
+    raw = {k: v for k, v in request.form.items() if v != ""} if is_form else (request.get_json(silent=True) or {})
+    data = PaymentCreateSchema().load(raw)
+    require_collection_window(g.user)
+    if data["method"] not in RECORD_METHODS:
+        raise ApiError("Use bKash, Nagad or hand cash", 422, {"method": ["bKash, Nagad or cash"]})
     if data.get("reference"):
         data["reference"] = data["reference"].strip()
-    if can_receive(g.user):
-        member_id = data["member_id"] or g.user.member_id
-        if member_id != g.user.member_id or data["verify_now"]:
-            require_collection_window(g.user)
-    else:
-        if data["member_id"] not in (None, g.user.member_id):
-            raise ApiError("Members can only submit their own payments", 403)
-        if data["verify_now"]:
-            raise ApiError("Only the treasurer or accountant can verify payments", 403)
-        member_id = g.user.member_id
+    member_id = data["member_id"] or g.user.member_id
     member = db.session.get(Member, member_id) if member_id else None
     if member is None:
         raise ApiError("Choose which member this payment is for", 422, {"member_id": ["Required"]})
     if data["paid_on"] > today():
         raise ApiError("Payment date cannot be in the future", 422, {"paid_on": ["Future date"]})
+    photo = request.files.get("receipt") if is_form else None
+    if data["method"] != "cash" and not data.get("reference") and photo is None:
+        raise ApiError("Add the bKash/Nagad transaction ID or a screenshot of the payment", 422,
+                       {"reference": ["Transaction ID or screenshot needed"]})
     _duplicate_check(data, member_id)
 
     p = PaymentSubmission(
@@ -123,11 +129,19 @@ def submit_payment():
     )
     db.session.add(p)
     db.session.flush()
-    audit("payment_submitted", "payment", p.id, member_id=member_id, amount=p.amount, method=p.method)
-    if data["verify_now"]:
+    if photo is not None:
+        from .documents import IMAGE_EXTS, read_upload, store_upload
+        blob, ext, digest = read_upload(photo, IMAGE_EXTS)
+        doc = store_upload(blob, ext, digest, filename=photo.filename, category="payment_receipts",
+                           title=f"Receipt: {member.full_name} ৳{p.amount:,.0f} {p.paid_on:%d %b %Y}",
+                           visibility="finance", user_id=g.user.id, member_id=member_id, document_date=p.paid_on)
+        p.receipt_document_id = doc.id
+    audit("payment_recorded", "payment", p.id, member_id=member_id, amount=p.amount, method=p.method,
+          receipt=bool(photo))
+    if data["verify_now"] and member_id != g.user.member_id:
         _verify(p, data.get("account"))
     else:
-        notify("payment_submitted", f"New payment to verify: {member.full_name}",
+        notify("payment_submitted", f"Payment to verify: {member.full_name}",
                f"৳{p.amount:,.2f} via {p.method}", "/payments?status=pending",
                roles=list(RECEIVE_ROLES), exclude_user_id=g.user.id)
     db.session.commit()

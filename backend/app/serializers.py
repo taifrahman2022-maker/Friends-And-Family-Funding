@@ -25,7 +25,7 @@ def payment_dict(p: PaymentSubmission) -> dict:
     return {
         "id": p.id, "member_id": p.member_id, "member_name": p.member.full_name,
         "amount": p.amount, "paid_on": p.paid_on, "method": p.method, "reference": p.reference,
-        "receipt_url": p.receipt_url, "note": p.note, "status": p.status,
+        "receipt_url": p.receipt_url, "receipt_document_id": p.receipt_document_id, "note": p.note, "status": p.status,
         "submitted_by": p.submitted_by.email, "verified_by": p.verified_by.email if p.verified_by else None,
         "verified_at": p.verified_at, "rejection_reason": p.rejection_reason,
         "transaction_id": p.transaction_id, "created_at": p.created_at,

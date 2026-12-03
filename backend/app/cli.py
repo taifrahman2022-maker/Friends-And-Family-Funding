@@ -45,6 +45,8 @@ def migrate_schema():
     with db.engine.begin() as conn:
         conn.execute(text("ALTER TABLE users DROP CONSTRAINT IF EXISTS ck_users_role"))
         conn.execute(text(f"ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ({roles}))"))
+        conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS receipt_document_id "
+                          "INTEGER REFERENCES documents(id)"))
 
 
 def ensure_default_rule():

@@ -115,6 +115,7 @@ class PaymentSubmission(db.Model):
     method = db.Column(db.String(20), nullable=False)
     reference = db.Column(db.String(100))  # bKash/Nagad TrxID, bank reference
     receipt_url = db.Column(db.String(500))
+    receipt_document_id = db.Column(db.Integer, db.ForeignKey("documents.id"))  # photo / screenshot
     note = db.Column(db.Text)
     status = db.Column(db.String(12), nullable=False, default="pending")  # pending|verified|rejected|reversed
     submitted_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)

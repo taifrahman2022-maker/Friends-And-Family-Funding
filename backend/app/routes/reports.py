@@ -29,6 +29,10 @@ def get_dashboard():
     maybe_send_window_reminder()
     data = dashboard(through)
     data["window"] = _window_dict()
+    from ..models import User
+    acc = User.query.filter_by(role="accountant", is_active=True).first()
+    data["accountant"] = ({"name": acc.member.full_name if acc.member else acc.email,
+                           "phone": acc.member.phone if acc.member else None} if acc else None)
     me = db.session.get(Member, g.user.member_id) if g.user.member_id else None
     if me is not None:
         s = member_summary(me, through)

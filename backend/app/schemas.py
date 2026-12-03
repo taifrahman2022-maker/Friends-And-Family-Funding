@@ -86,7 +86,7 @@ class PaymentCreateSchema(StrictSchema):
     receipt_url = fields.Url(load_default=None, require_tld=False)
     note = fields.String(load_default=None, validate=validate.Length(max=1000))
     confirm_duplicate = fields.Boolean(load_default=False)
-    verify_now = fields.Boolean(load_default=False)  # treasurer manual entry
+    verify_now = fields.Boolean(load_default=True)  # recorded by the accountant = money received
     account = fields.String(load_default=None, validate=validate.OneOf(FUND_ACCOUNTS))
 
     @validates("reference")

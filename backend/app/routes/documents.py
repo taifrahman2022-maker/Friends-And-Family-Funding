@@ -29,8 +29,43 @@ MAGIC = {".pdf": [b"%PDF"], ".png": [b"\x89PNG"], ".jpg": [b"\xff\xd8\xff"], ".j
          ".docx": [b"PK"], ".xlsx": [b"PK"], ".webp": [b"RIFF"]}
 
 
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
+
+
+def read_upload(f, allowed: set[str] | None = None) -> tuple[bytes, str, str]:
+    """Check an uploaded file and return (bytes, extension, sha256). Raises ApiError if unsuitable."""
+    if f is None or not f.filename:
+        raise ApiError("Choose a file to upload", 422)
+    ext = os.path.splitext(f.filename)[1].lower()
+    ok = allowed if allowed is not None else set(ALLOWED)
+    if ext not in ok:
+        kinds = "a photo or screenshot (JPG, PNG, WEBP, HEIC)" if ok == IMAGE_EXTS else "PDF, image, Word, Excel, CSV or text"
+        raise ApiError(f"File type {ext or '(none)'} is not allowed. Use {kinds}.", 422)
+    blob = f.read(MAX_BYTES + 1)
+    if len(blob) > MAX_BYTES:
+        raise ApiError("Files must be 5 MB or smaller. For bigger files, upload to Google Drive and add the link.", 413)
+    if not blob:
+        raise ApiError("The file is empty", 422)
+    if ext in MAGIC and not any(blob.startswith(m) for m in MAGIC[ext]):
+        raise ApiError("The file's contents don't match its type", 422)
+    return blob, ext, hashlib.sha256(blob).hexdigest()
+
+
+def store_upload(blob: bytes, ext: str, digest: str, *, filename: str, title: str, category: str,
+                 visibility: str, user_id: int, member_id: int | None = None, document_date=None) -> Document:
+    doc = Document(title=title[:200], category=category, visibility=visibility, source="upload",
+                   filename=os.path.basename(filename)[:255], content_type=ALLOWED[ext], size_bytes=len(blob),
+                   sha256=digest, member_id=member_id, document_date=document_date, uploaded_by_id=user_id)
+    db.session.add(doc)
+    db.session.flush()
+    db.session.add(DocumentFile(document_id=doc.id, data=blob))
+    return doc
+
+
 def can_view(d: Document) -> bool:
-    return d.visibility == "members" or is_finance(g.user) or d.uploaded_by_id == g.user.id
+    # a member can always see documents about themselves, e.g. their own payment receipts
+    return (d.visibility == "members" or is_finance(g.user) or d.uploaded_by_id == g.user.id
+            or (d.member_id is not None and d.member_id == g.user.member_id))
 
 
 def doc_dict(d: Document) -> dict:
@@ -64,7 +99,8 @@ def list_documents():
         if v := request.args.get(key, type=int):
             q = q.filter(getattr(Document, key) == v)
     if not is_finance(g.user):
-        q = q.filter(db.or_(Document.visibility == "members", Document.uploaded_by_id == g.user.id))
+        q = q.filter(db.or_(Document.visibility == "members", Document.uploaded_by_id == g.user.id,
+                            Document.member_id == g.user.member_id))
     rows = q.order_by(Document.created_at.desc()).limit(500).all()
     return jsonify([doc_dict(d) for d in rows])
 
@@ -85,19 +121,7 @@ def add_document():
     blob = None
     if is_upload:
         f = request.files.get("file")
-        if f is None or not f.filename:
-            raise ApiError("Choose a file to upload", 422)
-        ext = os.path.splitext(f.filename)[1].lower()
-        if ext not in ALLOWED:
-            raise ApiError(f"File type {ext or '(none)'} is not allowed. Use PDF, image, Word, Excel, CSV or text.", 422)
-        blob = f.read(MAX_BYTES + 1)
-        if len(blob) > MAX_BYTES:
-            raise ApiError("Files must be 5 MB or smaller. For bigger files, upload to Google Drive and add the link.", 413)
-        if not blob:
-            raise ApiError("The file is empty", 422)
-        if ext in MAGIC and not any(blob.startswith(m) for m in MAGIC[ext]):
-            raise ApiError("The file's contents don't match its type", 422)
-        digest = hashlib.sha256(blob).hexdigest()
+        blob, ext, digest = read_upload(f)
         dup = Document.query.filter_by(sha256=digest, archived=False).first()
         if dup and not data["confirm_duplicate"]:
             raise ApiError(f"This exact file is already stored as \"{dup.title}\"", 409, {"duplicate_of": dup.id})

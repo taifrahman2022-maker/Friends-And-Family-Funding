@@ -44,44 +44,69 @@ def test_dues_generated_automatically(client, as_one, member_ids):
     assert s["outstanding"] == EXPECTED_BY_JUNE
 
 
-def test_member_submission_needs_treasurer_verification(client, as_one, as_treasurer, member_ids):
-    r = pay(client, as_one, amount="1500", method="bkash", reference="BK123")
-    assert r.status_code == 201
-    pid = r.get_json()["id"]
-    # pending money is not counted
-    assert balance(client, as_treasurer)["total"] == "0.00"
-    assert summary(client, as_one, member_ids["one@faff.test"])["pending_amount"] == "1500.00"
-
-    assert client.post(f"/api/payments/{pid}/verify", json={}, headers=as_one).status_code == 403
-    r = client.post(f"/api/payments/{pid}/verify", json={}, headers=as_treasurer)
-    assert r.status_code == 200
+def test_recorded_payment_is_verified_and_partial(client, as_one, as_treasurer, member_ids):
+    one = member_ids["one@faff.test"]
+    r = pay(client, as_treasurer, member_id=one, amount="1500", method="bkash", reference="BK123")
+    assert r.status_code == 201 and r.get_json()["status"] == "verified"
     assert r.get_json()["allocations"] == [{"period": "2026-01", "amount": "1000.00"},
                                            {"period": "2026-02", "amount": "500.00"}]
     bal = balance(client, as_treasurer)
     assert bal["total"] == "1500.00" and bal["by_account"]["bkash"] == "1500.00"
-    s = summary(client, as_one, member_ids["one@faff.test"])
+    s = summary(client, as_one, one)
     assert s["paid"] == "1500.00" and s["outstanding"] == "5500.00"
     assert s["months"][1]["status"] == "partial"
 
 
-def test_member_cannot_submit_for_someone_else(client, as_one, member_ids):
-    r = pay(client, as_one, member_id=member_ids["two@faff.test"])
-    assert r.status_code == 403
+def test_members_cannot_record_payments(client, as_one, member_ids):
+    r = pay(client, as_one)
+    assert r.status_code == 403 and "accountant" in r.get_json()["error"]
+    assert pay(client, as_one, member_id=member_ids["two@faff.test"]).status_code == 403
 
 
-def test_duplicate_reference_blocked(client, as_one):
-    assert pay(client, as_one, method="nagad", reference="NG-1").status_code == 201
-    assert pay(client, as_one, method="nagad", reference="ng-1", amount="500").status_code == 409
+def test_only_bkash_nagad_and_cash(client, as_treasurer, member_ids):
+    r = pay(client, as_treasurer, member_id=member_ids["one@faff.test"], method="bank_transfer", reference="B1")
+    assert r.status_code == 422
 
 
-def test_similar_payment_needs_confirmation(client, as_one):
-    assert pay(client, as_one).status_code == 201
-    assert pay(client, as_one).status_code == 409
-    assert pay(client, as_one, confirm_duplicate=True).status_code == 201
+def test_duplicate_reference_blocked(client, as_treasurer, member_ids):
+    one = member_ids["one@faff.test"]
+    assert pay(client, as_treasurer, member_id=one, method="nagad", reference="NG-1").status_code == 201
+    assert pay(client, as_treasurer, member_id=one, method="nagad", reference="ng-1", amount="500").status_code == 409
 
 
-def test_non_cash_requires_reference(client, as_one):
-    assert pay(client, as_one, method="bkash").status_code == 422
+def test_similar_payment_needs_confirmation(client, as_treasurer, member_ids):
+    one = member_ids["one@faff.test"]
+    assert pay(client, as_treasurer, member_id=one).status_code == 201
+    assert pay(client, as_treasurer, member_id=one).status_code == 409
+    assert pay(client, as_treasurer, member_id=one, confirm_duplicate=True).status_code == 201
+
+
+def test_bkash_needs_reference_or_screenshot(client, as_treasurer, member_ids):
+    from io import BytesIO
+    one = member_ids["one@faff.test"]
+    assert pay(client, as_treasurer, member_id=one, method="bkash").status_code == 422
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+    form = {"member_id": str(one), "amount": "1000", "paid_on": "2026-06-01", "method": "bkash",
+            "receipt": (BytesIO(png), "bkash.png")}
+    r = client.post("/api/payments", data=form, headers=as_treasurer, content_type="multipart/form-data")
+    assert r.status_code == 201, r.get_json()
+    doc_id = r.get_json()["receipt_document_id"]
+    assert doc_id
+    # the member can see their own receipt; another member cannot
+    assert client.get(f"/api/documents/{doc_id}/download", headers=as_one_headers(client)).status_code == 200
+    assert client.get(f"/api/documents/{doc_id}/download", headers=login_as(client, "two@faff.test")).status_code == 404
+    bad = {**form, "receipt": (BytesIO(b"%PDF-1.4"), "x.pdf"), "confirm_duplicate": "true"}
+    assert client.post("/api/payments", data=bad, headers=as_treasurer,
+                       content_type="multipart/form-data").status_code == 422
+
+
+def login_as(client, email):
+    r = client.post("/api/auth/login", json={"email": email, "password": "correct-horse-battery"})
+    return {"Authorization": f"Bearer {r.get_json()['token']}"}
+
+
+def as_one_headers(client):
+    return login_as(client, "one@faff.test")
 
 
 def test_cannot_verify_own_payment(client, as_treasurer, member_ids):
@@ -208,5 +233,5 @@ def test_invitation_flow(client, as_admin, as_one):
 def test_audit_log_records_actions(client, as_admin, as_treasurer, member_ids):
     pay(client, as_treasurer, member_id=member_ids["one@faff.test"], verify_now=True)
     actions = [a["action"] for a in client.get("/api/admin/audit-logs", headers=as_admin).get_json()]
-    assert "payment_submitted" in actions and "payment_verified" in actions
+    assert "payment_recorded" in actions and "payment_verified" in actions
     assert client.get("/api/admin/audit-logs", headers=as_treasurer).status_code == 403

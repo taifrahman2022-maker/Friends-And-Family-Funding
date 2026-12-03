@@ -75,9 +75,10 @@ def test_meeting_attendance_and_notifications(client, as_one, as_treasurer, memb
     assert client.get("/api/notifications", headers=as_one).get_json()["unread"] == 0
 
 
-def test_payment_notifications(client, as_one, as_treasurer):
-    pid = client.post("/api/payments", json={"amount": "1000", "paid_on": "2026-06-01", "method": "cash"},
-                      headers=as_one).get_json()["id"]
+def test_payment_notifications(client, as_one, as_treasurer, as_admin, member_ids):
+    pid = client.post("/api/payments", json={"amount": "1000", "paid_on": "2026-06-01", "method": "cash",
+                                             "member_id": member_ids["one@faff.test"], "verify_now": False},
+                      headers=as_admin).get_json()["id"]
     assert client.get("/api/notifications", headers=as_treasurer).get_json()["items"][0]["kind"] == "payment_submitted"
     client.post(f"/api/payments/{pid}/verify", json={}, headers=as_treasurer)
     assert client.get("/api/notifications", headers=as_one).get_json()["items"][0]["kind"] == "payment_verified"
