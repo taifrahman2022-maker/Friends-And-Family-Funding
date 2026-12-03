@@ -4,6 +4,7 @@ import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, ReasonModal, Select
 import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
+import ImportPayments from './ImportPayments'
 import { ACCOUNTS, bdt, dateLabel, labelOf, METHODS, monthLabel, todayISO } from '../utils/format'
 
 const TABS = [
@@ -20,6 +21,7 @@ export default function Payments() {
   const status = params.get('status') ?? (isFinance ? 'pending' : '')
   const { data, error, loading, reload } = useApi(`/api/payments${status ? `?status=${status}` : ''}`)
   const [submitting, setSubmitting] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [reasonFor, setReasonFor] = useState(null) // {payment, action}
   const [actionError, setActionError] = useState(null)
 
@@ -38,7 +40,18 @@ export default function Payments() {
       <PageHeader
         title="Payments"
         subtitle={isFinance ? 'Verify submissions against bKash/Nagad/bank records before approving.' : 'Submit your payment details here. The treasurer verifies them.'}
-        actions={<button className="btn-primary" onClick={() => setSubmitting(true)}>{isFinance ? 'Record payment' : 'Submit my payment'}</button>}
+        actions={
+          <>
+            {isFinance && (
+              <button className="btn-secondary" onClick={() => setImporting(true)}>
+                Import past payments
+              </button>
+            )}
+            <button className="btn-primary" onClick={() => setSubmitting(true)}>
+              {isFinance ? 'Record payment' : 'Submit my payment'}
+            </button>
+          </>
+        }
       />
       <div className="mb-4 flex flex-wrap gap-1">
         {TABS.map(([k, label]) => (
@@ -106,6 +119,7 @@ export default function Payments() {
           }}
         />
       )}
+      {importing && <ImportPayments onClose={() => setImporting(false)} onSaved={reload} />}
       {reasonFor && (
         <ReasonModal
           title={reasonFor.action === 'reject' ? `Reject payment from ${reasonFor.payment.member_name}` : `Reverse verified payment of ${bdt(reasonFor.payment.amount)}`}

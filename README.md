@@ -28,7 +28,9 @@ Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL
 | Document Center: file uploads (≤5 MB, stored in the database, login required) and Google Drive links; treasurer-only visibility; archive instead of delete | ✅ |
 | Meetings: schedule, agenda, attendance, minutes and decisions, linked documents | ✅ |
 | Notifications: payment submitted/verified/rejected, votes, results, meetings, profit shares, dues and booster reminders; optional email | ✅ |
-| Phase 7: security review, reconciliation against historical records, backups | ⏳ next |
+| Bulk import of past payments from CSV (preview, all-or-nothing, safe to repeat) | ✅ |
+| Full backup download (every table as one Excel file, no passwords) | ✅ |
+| Automatic tests on every push (GitHub Actions: SQLite + PostgreSQL, website build) | ✅ |
 
 ### Money rules the code enforces
 - Only **verified** payments count as collected money or reach the ledger.
@@ -65,7 +67,10 @@ Log in as the Super Admin, then add the other nine members from **Members → Ad
 **Set `CONTRIBUTION_START` before running setup** to the first month your group actually owed money. Dues are generated from that month (or from a member's join date if later).
 
 ### Bringing in past records
-Before going live, enter historical payments as verified payments with their real dates (Payments → Record payment → tick "verify now"), and any opening cash balance as a Ledger → Adjustment. Then compare the Members page against your existing spreadsheet line by line.
+Use **Payments → Import past payments**: download the template, fill one row per payment (member, amount, date, method, reference), and Preview. Nothing is saved if any row has an error, and rows already recorded are skipped, so re-importing the same file is safe. Record any opening cash balance as a Ledger → Adjustment, then compare the Members page with your old spreadsheet.
+
+### Backups
+Neon keeps its own restore history. In addition, download **Admin → Download full backup** once a month and keep it somewhere private.
 
 ## Tests
 

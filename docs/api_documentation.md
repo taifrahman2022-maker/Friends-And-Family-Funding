@@ -91,3 +91,7 @@ All endpoints are under `/api`, take and return JSON, and need `Authorization: B
 | GET | `/notifications?unread=1` | own | `{unread, items}` |
 | POST | `/notifications/read` | own | `{ids: [...]}` or `{all: true}` |
 | POST | `/admin/reminders` | finance | `{kind: dues/booster, email?}` |
+
+| GET | `/payments/import/template` | finance | CSV template |
+| POST | `/payments/import` | finance | multipart `file` + `dry_run`, or JSON `{csv, dry_run}`; saves only if no row has errors |
+| GET | `/admin/backup.xlsx` | super admin | every table, passwords and file bytes excluded |

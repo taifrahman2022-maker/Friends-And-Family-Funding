@@ -182,3 +182,88 @@ def reverse_payment(payment_id):
           reversal=reversal[0].reference, removed_allocations=removed)
     db.session.commit()
     return jsonify(payment_dict(p))
+
+
+@bp.get("/import/template")
+@login_required(*FINANCE_ROLES)
+def import_template():
+    from flask import Response
+    from ..services.importer import TEMPLATE
+    return Response(TEMPLATE, mimetype="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="faff-payments-template.csv"'})
+
+
+@bp.post("/import")
+@login_required(*FINANCE_ROLES)
+def import_payments():
+    """Bring in past payments from a CSV, as verified. Send dry_run=true first to preview.
+
+    Nothing is saved if any row has an error. Rows that already exist (same reference, or same
+    member/amount/date/method) are skipped, so the same file can be imported twice safely.
+    """
+    from ..services.importer import parse_csv
+    if request.files.get("file"):
+        raw = request.files["file"].read(2 * 1024 * 1024 + 1)
+        dry_run = request.form.get("dry_run", "true").lower() != "false"
+    else:
+        body = request.get_json(silent=True) or {}
+        raw = (body.get("csv") or "").encode()
+        dry_run = bool(body.get("dry_run", True))
+    if len(raw) > 2 * 1024 * 1024:
+        raise ApiError("The CSV is larger than 2 MB. Split it into smaller files.", 413)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")
+    members = [{"id": m.id, "full_name": m.full_name, "email": m.email} for m in Member.query.all()]
+    try:
+        rows = parse_csv(text, members, today())
+    except ValueError as e:
+        raise ApiError(str(e), 422)
+
+    for r in rows:  # mark rows already in the system
+        if r["errors"]:
+            r["status"] = "error"
+            continue
+        q = PaymentSubmission.query.filter(PaymentSubmission.status.in_(["pending", "verified"]))
+        if r["reference"]:
+            exists = q.filter(PaymentSubmission.method == r["method"],
+                              db.func.lower(PaymentSubmission.reference) == r["reference"].lower()).first()
+        else:
+            exists = q.filter(PaymentSubmission.member_id == r["member_id"], PaymentSubmission.amount == r["amount"],
+                              PaymentSubmission.paid_on == r["paid_on"], PaymentSubmission.method == r["method"]).first()
+        r["status"] = "exists" if exists else "new"
+
+    summary = {
+        "rows": len(rows),
+        "new": sum(r["status"] == "new" for r in rows),
+        "exists": sum(r["status"] == "exists" for r in rows),
+        "errors": sum(r["status"] == "error" for r in rows),
+        "new_total": money(sum((r["amount"] for r in rows if r["status"] == "new"), money(0))),
+    }
+    if dry_run or summary["errors"]:
+        return jsonify({"saved": False, "summary": summary, "rows": rows})
+
+    touched = set()
+    for r in rows:
+        if r["status"] != "new":
+            continue
+        p = PaymentSubmission(member_id=r["member_id"], amount=r["amount"], paid_on=r["paid_on"], method=r["method"],
+                              reference=r["reference"], note=(r["note"] or "") + " [imported]", submitted_by_id=g.user.id,
+                              status="verified", verified_by_id=g.user.id, verified_at=datetime.now(timezone.utc))
+        db.session.add(p)
+        db.session.flush()
+        member = db.session.get(Member, r["member_id"])
+        txn = ledger.post(txn_type="contribution", direction="in", amount=p.amount, txn_date=p.paid_on,
+                          account=METHOD_TO_ACCOUNT[p.method], member_id=p.member_id, user=g.user,
+                          description=f"Contribution from {member.full_name} via {p.method} (imported)"
+                                      + (f" (ref {p.reference})" if p.reference else ""))
+        p.transaction_id = txn.id
+        touched.add(p.member_id)
+    db.session.flush()
+    generate_dues(current_month(), list(touched))
+    for mid in touched:
+        reallocate_member(mid)
+    audit("payments_imported", "payment", None, **{k: v for k, v in summary.items()})
+    db.session.commit()
+    return jsonify({"saved": True, "summary": summary, "rows": rows}), 201

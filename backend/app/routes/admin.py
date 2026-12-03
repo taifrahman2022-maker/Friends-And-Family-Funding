@@ -151,3 +151,48 @@ def send_reminders():
     audit("reminders_sent", None, None, kind=data["kind"], recipients=sent)
     db.session.commit()
     return jsonify({"sent": sent})
+
+
+# Columns never exported, even to the Super Admin
+_SECRET_COLUMNS = {"password_hash", "token_hash", "failed_logins", "locked_until"}
+_SKIP_TABLES = {"document_files"}  # file bytes: download documents from the Documents page instead
+
+
+@bp.get("/backup.xlsx")
+@login_required(*ADMIN_ROLES)
+def backup():
+    """Every table as one Excel workbook (one sheet per table), for a monthly offline copy."""
+    from io import BytesIO
+    from flask import Response
+    from openpyxl import Workbook
+    from ..utils.dates import today
+    wb = Workbook()
+    wb.remove(wb.active)
+    counts = {}
+    for table in db.metadata.sorted_tables:
+        if table.name in _SKIP_TABLES:
+            continue
+        cols = [c for c in table.columns if c.name not in _SECRET_COLUMNS]
+        ws = wb.create_sheet(table.name[:31])
+        ws.append([c.name for c in cols])
+        n = 0
+        for row in db.session.execute(db.select(*cols).order_by(*table.primary_key.columns)):
+            out = []
+            for v in row:
+                if isinstance(v, Decimal):
+                    v = float(v)
+                elif hasattr(v, "tzinfo") and getattr(v, "tzinfo", None) is not None:
+                    v = v.replace(tzinfo=None)  # Excel can't store time zones; values are UTC
+                elif isinstance(v, (dict, list)):
+                    v = str(v)
+                out.append(v)
+            ws.append(out)
+            n += 1
+        counts[table.name] = n
+    buf = BytesIO()
+    wb.save(buf)
+    audit("backup_downloaded", None, None, rows=counts)
+    db.session.commit()
+    name = f"faff-backup-{today().isoformat()}.xlsx"
+    return Response(buf.getvalue(), mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})

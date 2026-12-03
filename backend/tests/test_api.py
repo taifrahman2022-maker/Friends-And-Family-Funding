@@ -120,7 +120,7 @@ def test_advance_payment_becomes_credit_then_applies(client, as_treasurer, membe
     s = summary(client, as_treasurer, one)
     assert s["credit"] == "2000.00" and s["outstanding"] == "0.00"  # still an advance until those months arrive
     statuses = {m["period"]: m["status"] for m in s["months"]}
-    assert statuses["2026-07"] == "paid" and statuses["2026-08"] == "paid" and statuses["2026-09"] == "unpaid"
+    assert statuses["2026-07"] == "paid" and statuses["2026-08"] == "paid" and statuses["2026-09"] == "upcoming"
 
 
 def test_expense_and_reversal(client, as_treasurer, as_one, member_ids):

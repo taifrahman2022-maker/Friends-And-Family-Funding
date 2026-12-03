@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ErrorBox, Field, PageHeader, Select, Table } from '../components/ui'
-import { api } from '../services/api'
+import { api, download } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, ROLE_LABELS } from '../utils/format'
@@ -14,6 +14,7 @@ export default function Admin() {
         <Dues />
         <Reminders />
         <Rules canEdit={isAdmin} />
+        {isAdmin && <Backup />}
         {isAdmin && <Users />}
         {isAdmin && <AuditTrail />}
       </div>
@@ -225,6 +226,36 @@ function Reminders() {
           Send booster-month reminder to everyone
         </button>
       </div>
+    </section>
+  )
+}
+
+function Backup() {
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  async function get() {
+    setBusy(true)
+    try {
+      await download('/api/admin/backup.xlsx', `faff-backup-${new Date().toISOString().slice(0, 10)}.xlsx`)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold">Backup</h2>
+      <p className="mb-3 text-sm text-slate-500">
+        Download every record (members, dues, payments, ledger, investments, votes, meetings, audit log) as one Excel file.
+        Do this once a month and keep it somewhere private, e.g. a personal Google Drive folder. Passwords are never included;
+        uploaded files are downloaded from the Documents page.
+      </p>
+      <ErrorBox error={error} />
+      <button className="btn-secondary" onClick={get} disabled={busy}>
+        {busy ? 'Preparing…' : 'Download full backup (.xlsx)'}
+      </button>
     </section>
   )
 }
