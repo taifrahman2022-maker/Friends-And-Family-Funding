@@ -32,11 +32,14 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  const isFinance = user && ['treasurer', 'super_admin'].includes(user.role)
-  const isAdmin = user?.role === 'super_admin'
+  // Role ladder: super_admin > admin > treasurer > accountant > member
+  const isFinance = Boolean(user && ['treasurer', 'admin', 'super_admin'].includes(user.role))
+  const isAdmin = Boolean(user && ['admin', 'super_admin'].includes(user.role))
+  const isSuperAdmin = user?.role === 'super_admin'
+  const canReceive = Boolean(user && ['accountant', 'treasurer', 'admin', 'super_admin'].includes(user.role))
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, acceptSession, isFinance, isAdmin }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, acceptSession, isFinance, isAdmin, isSuperAdmin, canReceive }}>
       {children}
     </AuthContext.Provider>
   )

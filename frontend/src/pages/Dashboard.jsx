@@ -10,21 +10,23 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 export default function Dashboard() {
   const { data: d, error, loading } = useApi('/api/dashboard')
-  const { isFinance } = useAuth()
+  const { isFinance, canReceive } = useAuth()
   if (loading && !d) return <Loading />
   if (error) return <ErrorBox error={error} />
 
   const chart = {
     labels: d.monthly.map((m) => monthLabel(m.month).split(' ')[0]),
     datasets: [
-      { label: 'Expected', data: d.monthly.map((m) => Number(m.expected)), backgroundColor: '#cbd5e1' },
-      { label: 'Collected', data: d.monthly.map((m) => Number(m.collected)), backgroundColor: '#1f4e78' },
+      { label: 'Expected', data: d.monthly.map((m) => Number(m.expected)), backgroundColor: '#D5E8DD' },
+      { label: 'Collected', data: d.monthly.map((m) => Number(m.collected)), backgroundColor: '#145E42' },
     ],
   }
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`Group position as of ${monthLabel(d.as_of)}. Only verified payments are counted.`} />
+      <PageHeader title="Dashboard" subtitle={`The group's money as of ${monthLabel(d.as_of)}. Only verified payments count.`} />
+
+      {d.me && <MyDues me={d.me} window={d.window} />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Available group cash" value={bdt(d.available_cash)} tone="good" />
@@ -57,7 +59,7 @@ export default function Dashboard() {
         </div>
         <div className="card">
           <h2 className="mb-3 font-semibold">Where the money is</h2>
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-brand-50 text-sm">
             {Object.entries(d.by_account)
               .filter(([, v]) => Number(v) !== 0)
               .map(([acc, v]) => (
@@ -72,16 +74,16 @@ export default function Dashboard() {
             </li>
           </ul>
           <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded-lg bg-slate-50 p-2">
-              <div className="text-xs text-slate-500">Expenses {d.year}</div>
+            <div className="rounded-lg bg-brand-50 p-2">
+              <div className="text-xs text-ink-soft">Expenses {d.year}</div>
               <div className="font-semibold">{bdt(d.expenses_ytd)}</div>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2">
-              <div className="text-xs text-slate-500">Invested {d.year}</div>
+            <div className="rounded-lg bg-brand-50 p-2">
+              <div className="text-xs text-ink-soft">Invested {d.year}</div>
               <div className="font-semibold">{bdt(d.invested_ytd)}</div>
             </div>
           </div>
-          {isFinance && d.pending_count > 0 && (
+          {canReceive && d.pending_count > 0 && (
             <Link to="/payments?status=pending" className="btn-primary mt-4 w-full">
               Review {d.pending_count} pending payment{d.pending_count === 1 ? '' : 's'}
             </Link>
@@ -123,5 +125,40 @@ export default function Dashboard() {
         </Table>
       </div>
     </>
+  )
+}
+
+// The signed-in member's own position, shown first because it's what most people open the app for.
+function MyDues({ me, window: w }) {
+  const owes = Number(me.outstanding) > 0
+  const tm = me.this_month
+  return (
+    <div className={`mb-5 rounded-xl p-5 ${owes ? 'bg-brand-800 text-white' : 'bg-brand-50 ring-1 ring-inset ring-brand-100'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className={`text-[15px] ${owes ? 'text-marigold-400' : 'text-brand-700'}`}>{owes ? 'You have dues to pay' : 'You are up to date'}</div>
+          <div className={`mt-0.5 text-[34px] font-bold leading-tight tabular-nums ${owes ? 'text-white' : 'text-brand-700'}`}>
+            {owes ? bdt(me.outstanding) : bdt(0)}
+          </div>
+          <div className={`mt-1 text-sm ${owes ? 'text-brand-100' : 'text-ink-soft'}`}>
+            {tm && `This month: ${bdt(tm.paid)} of ${bdt(tm.amount_due)} paid${tm.kind === 'booster' ? ' (booster month)' : ''}.`}
+            {Number(me.pending_amount) > 0 && ` ${bdt(me.pending_amount)} is waiting to be verified.`}
+            {Number(me.credit) > 0 && ` ${bdt(me.credit)} paid in advance.`}
+          </div>
+        </div>
+        {owes && (
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            {w && (
+              <span className="text-sm text-brand-100">
+                {w.open ? `Pay by ${dateLabel(w.end)}` : `Next collection window opens ${dateLabel(w.next_open)}`}
+              </span>
+            )}
+            <Link to="/payments" className="btn-gold">
+              Submit a payment
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

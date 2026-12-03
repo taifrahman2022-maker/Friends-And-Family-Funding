@@ -39,12 +39,12 @@ function Dues() {
   return (
     <section>
       <h2 className="mb-2 font-semibold">Monthly dues</h2>
-      <p className="mb-3 text-sm text-slate-500">
+      <p className="mb-3 text-sm text-ink-soft">
         Dues up to the current month are created automatically. Generate ahead if you want members to see the rest of the year;
         advance payments are applied to new months automatically.
       </p>
       <ErrorBox error={error} />
-      {msg && <p className="mb-3 text-sm text-emerald-700">{msg}</p>}
+      {msg && <p className="mb-3 text-sm text-brand-600">{msg}</p>}
       <form onSubmit={onSubmit} className="flex items-end gap-2">
         <Field label="Generate through">
           <input name="through" type="month" className="input" defaultValue={`${new Date().getFullYear()}-12`} required />
@@ -87,7 +87,7 @@ function Rules({ canEdit }) {
             <td className="td tabular-nums">{bdt(r.normal_amount)}</td>
             <td className="td tabular-nums">{bdt(r.booster_amount)}</td>
             <td className="td">{r.booster_months}</td>
-            <td className="td whitespace-normal text-xs text-slate-500">{r.notes}</td>
+            <td className="td whitespace-normal text-xs text-ink-soft">{r.notes}</td>
           </tr>
         ))}
       </Table>
@@ -121,6 +121,12 @@ function Rules({ canEdit }) {
   )
 }
 
+// Roles each person may hand out: only the Super Admin appoints Admins.
+export function assignableRoles(myRole) {
+  const all = Object.entries(ROLE_LABELS)
+  return myRole === 'super_admin' ? all : all.filter(([r]) => !['super_admin', 'admin'].includes(r))
+}
+
 function Users() {
   const { user: me } = useAuth()
   const { data, error, reload } = useApi('/api/admin/users')
@@ -136,7 +142,11 @@ function Users() {
   }
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Login accounts</h2>
+      <h2 className="mb-1 font-semibold">Login accounts and roles</h2>
+      <p className="mb-3 text-sm text-ink-soft">
+        Admins control everything except Super Admin accounts, and only the Super Admin can appoint them. The single Accountant can record and
+        verify money received from the 15th to the 30th of each month.
+      </p>
       <ErrorBox error={error || actionError} />
       <Table head={['Email', 'Member', 'Role', 'Status', 'Last login', '']}>
         {(data || []).map((u) => (
@@ -144,17 +154,16 @@ function Users() {
             <td className="td">{u.email}</td>
             <td className="td">{u.member_name || '—'}</td>
             <td className="td">
-              <Select
-                value={u.role}
-                disabled={u.id === me.id}
-                onChange={(e) => update(u, { role: e.target.value })}
-                options={Object.entries(ROLE_LABELS)}
-              />
+              {u.id === me.id || (me.role !== 'super_admin' && ['super_admin', 'admin'].includes(u.role)) ? (
+                ROLE_LABELS[u.role]
+              ) : (
+                <Select value={u.role} onChange={(e) => update(u, { role: e.target.value })} options={assignableRoles(me.role)} />
+              )}
             </td>
             <td className="td">{u.is_active ? 'Active' : 'Disabled'}</td>
             <td className="td">{u.last_login_at ? dateLabel(u.last_login_at) : 'Never'}</td>
             <td className="td space-x-1 text-right">
-              {u.id !== me.id && (
+              {u.id !== me.id && (me.role === 'super_admin' || !['super_admin', 'admin'].includes(u.role)) && (
                 <button className="btn-secondary px-2 py-1" onClick={() => update(u, { is_active: !u.is_active })}>
                   {u.is_active ? 'Disable' : 'Enable'}
                 </button>
@@ -215,9 +224,9 @@ function Reminders() {
   return (
     <section>
       <h2 className="mb-2 font-semibold">Reminders</h2>
-      <p className="mb-3 text-sm text-slate-500">Members see these under Notifications.</p>
+      <p className="mb-3 text-sm text-ink-soft">Members see these under Notifications.</p>
       <ErrorBox error={error} />
-      {msg && <p className="mb-3 text-sm text-emerald-700">{msg}</p>}
+      {msg && <p className="mb-3 text-sm text-brand-600">{msg}</p>}
       <div className="flex flex-wrap gap-2">
         <button className="btn-secondary" onClick={() => send('dues')}>
           Remind members with outstanding dues
@@ -247,7 +256,7 @@ function Backup() {
   return (
     <section>
       <h2 className="mb-2 font-semibold">Backup</h2>
-      <p className="mb-3 text-sm text-slate-500">
+      <p className="mb-3 text-sm text-ink-soft">
         Download every record (members, dues, payments, ledger, investments, votes, meetings, audit log) as one Excel file.
         Do this once a month and keep it somewhere private, e.g. a personal Google Drive folder. Passwords are never included;
         uploaded files are downloaded from the Documents page.

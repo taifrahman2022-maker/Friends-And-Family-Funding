@@ -27,7 +27,7 @@ export default function Documents() {
         <div className="w-56">
           <Select value={category} onChange={(e) => setCategory(e.target.value)} options={[['', 'All categories'], ...DOC_CATEGORIES]} />
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 text-sm text-ink-soft">
           <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
         </label>
       </div>
@@ -51,7 +51,7 @@ export default function Documents() {
                     {d.title}
                   </button>
                 )}
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-ink-faint">
                   {d.source === 'link' ? 'Link' : `${d.filename} · ${fileSize(d.size_bytes)}`}
                   {d.visibility === 'finance' && (
                     <span className="ml-2">
@@ -149,7 +149,7 @@ export function AddDocument({ onClose, onSaved, preset = {} }) {
               type="button"
               key={k}
               onClick={() => setSource(k)}
-              className={`rounded-lg border px-3 py-2 text-sm ${source === k ? 'border-brand-600 bg-brand-50 font-medium text-brand-700' : 'border-slate-300'}`}
+              className={`rounded-lg border px-3 py-2 text-sm ${source === k ? 'border-brand-600 bg-brand-50 font-medium text-brand-700' : 'border-brand-100'}`}
             >
               {label}
             </button>
@@ -191,7 +191,7 @@ export function AddDocument({ onClose, onSaved, preset = {} }) {
         <Field label="Description (optional)">
           <input name="description" className="input" />
         </Field>
-        {dupe && <p className="mb-3 text-sm text-amber-800">Press Save again to store a second copy anyway.</p>}
+        {dupe && <p className="mb-3 text-sm text-marigold-700">Press Save again to store a second copy anyway.</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             Cancel

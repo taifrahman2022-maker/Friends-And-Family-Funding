@@ -48,7 +48,7 @@ export default function Ledger() {
           {Object.entries(data.balances.by_account)
             .filter(([, v]) => Number(v) !== 0)
             .map(([k, v]) => (
-              <span key={k} className="rounded-lg bg-white px-3 py-1.5 ring-1 ring-slate-200">
+              <span key={k} className="rounded-lg bg-white px-3 py-1.5 ring-1 ring-brand-100">
                 {labelOf(ACCOUNTS, k)} {bdt(v)}
               </span>
             ))}
@@ -63,7 +63,7 @@ export default function Ledger() {
       ) : (
         <Table head={['Date', 'Reference', 'Type', 'Account', 'Description', 'In', 'Out', '']} empty="No ledger entries.">
           {(data?.transactions || []).map((t) => (
-            <tr key={t.id} className={t.is_reversed ? 'text-slate-400' : ''}>
+            <tr key={t.id} className={t.is_reversed ? 'text-ink-faint' : ''}>
               <td className="td">{dateLabel(t.txn_date)}</td>
               <td className="td font-mono text-xs">{t.reference}</td>
               <td className="td">
@@ -73,8 +73,8 @@ export default function Ledger() {
               <td className="td max-w-sm truncate" title={t.description}>
                 {t.description}
               </td>
-              <td className="td tabular-nums text-emerald-700">{t.direction === 'in' ? bdt(t.amount) : ''}</td>
-              <td className="td tabular-nums text-red-700">{t.direction === 'out' ? bdt(t.amount) : ''}</td>
+              <td className="td tabular-nums text-brand-600">{t.direction === 'in' ? bdt(t.amount) : ''}</td>
+              <td className="td tabular-nums text-flag-700">{t.direction === 'out' ? bdt(t.amount) : ''}</td>
               <td className="td text-right">
                 {t.is_reversed ? (
                   <span className="text-xs">reversed</span>

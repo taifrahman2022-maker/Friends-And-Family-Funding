@@ -2,62 +2,68 @@ import { useEffect } from 'react'
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="max-w-2xl">
+        <h1 className="text-[28px] font-bold leading-tight text-brand-800">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   )
 }
 
+const TONE = {
+  default: { text: 'text-ink', stitch: 'border-brand-300' },
+  good: { text: 'text-brand-600', stitch: 'border-brand-500' },
+  warn: { text: 'text-marigold-700', stitch: 'border-marigold-500' },
+  bad: { text: 'text-flag-500', stitch: 'border-flag-500' },
+}
+
+// A figure with a stitched edge in its tone colour.
 export function StatCard({ label, value, hint, tone = 'default' }) {
-  const tones = {
-    default: 'text-slate-900',
-    good: 'text-emerald-700',
-    warn: 'text-amber-700',
-    bad: 'text-red-700',
-  }
+  const t = TONE[tone] || TONE.default
   return (
     <div className="card">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tabular-nums ${tones[tone]}`}>{value}</div>
-      {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
+      <div className={`mb-2 h-0 w-12 border-t-[3px] border-dashed ${t.stitch}`} aria-hidden="true" />
+      <div className="text-sm font-medium text-ink-soft">{label}</div>
+      <div className={`mt-0.5 text-[26px] font-bold leading-tight tabular-nums ${t.text}`}>{value}</div>
+      {hint && <div className="mt-1 text-[13px] text-ink-faint">{hint}</div>}
     </div>
   )
 }
 
 const BADGE = {
-  paid: 'bg-emerald-100 text-emerald-800',
-  verified: 'bg-emerald-100 text-emerald-800',
-  partial: 'bg-amber-100 text-amber-800',
-  pending: 'bg-amber-100 text-amber-800',
-  unpaid: 'bg-red-100 text-red-800',
-  rejected: 'bg-red-100 text-red-800',
-  reversed: 'bg-slate-200 text-slate-700',
-  booster: 'bg-violet-100 text-violet-800',
-  in: 'bg-emerald-100 text-emerald-800',
-  out: 'bg-red-100 text-red-800',
+  paid: 'bg-brand-100 text-brand-800',
+  verified: 'bg-brand-100 text-brand-800',
+  partial: 'bg-marigold-100 text-marigold-700',
+  pending: 'bg-marigold-100 text-marigold-700',
+  unpaid: 'bg-flag-50 text-flag-700',
+  rejected: 'bg-flag-50 text-flag-700',
+  reversed: 'bg-brand-50 text-ink-soft',
+  upcoming: 'bg-white text-ink-faint ring-1 ring-inset ring-brand-200',
+  'not due': 'bg-brand-50 text-ink-faint',
+  booster: 'bg-marigold-500 text-brand-900',
+  in: 'bg-brand-100 text-brand-800',
+  out: 'bg-flag-50 text-flag-700',
 }
 
 export function Badge({ children, kind }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[kind] || 'bg-slate-100 text-slate-700'}`}>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${BADGE[kind] || 'bg-brand-50 text-ink-soft'}`}>
       {children}
     </span>
   )
 }
 
 export function Loading() {
-  return <div className="py-10 text-center text-sm text-slate-500">Loading…</div>
+  return <div className="py-10 text-center text-sm text-ink-faint">Loading…</div>
 }
 
 export function ErrorBox({ error }) {
   if (!error) return null
   const details = error.details && typeof error.details === 'object' ? Object.entries(error.details) : []
   return (
-    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+    <div className="mb-4 rounded-lg border border-flag-500/30 bg-flag-50 p-3 text-sm text-flag-700" role="alert">
       <div className="font-medium">{error.message || String(error)}</div>
       {details.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
@@ -79,7 +85,7 @@ export function Modal({ title, onClose, children }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand-900/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
       <div
         className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -87,8 +93,8 @@ export function Modal({ title, onClose, children }) {
         aria-modal="true"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="text-2xl leading-none text-slate-400 hover:text-slate-700" onClick={onClose} aria-label="Close">
+          <h2 className="text-xl font-bold text-brand-800">{title}</h2>
+          <button className="text-2xl leading-none text-ink-faint hover:text-ink" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
@@ -103,7 +109,7 @@ export function Field({ label, children, hint }) {
     <label className="mb-3 block">
       <span className="label">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-[13px] text-ink-faint">{hint}</span>}
     </label>
   )
 }
@@ -123,9 +129,9 @@ export function Select({ options, ...props }) {
 export function Table({ head, children, empty = 'Nothing here yet.' }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : children
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table className="min-w-full divide-y divide-slate-200">
-        <thead className="bg-slate-50">
+    <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-card">
+      <table className="min-w-full divide-y divide-brand-100">
+        <thead className="bg-brand-50/70">
           <tr>
             {head.map((h) => (
               <th key={h} className="th">
@@ -134,10 +140,10 @@ export function Table({ head, children, empty = 'Nothing here yet.' }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-brand-50">
           {Array.isArray(rows) && rows.length === 0 ? (
             <tr>
-              <td className="td py-8 text-center text-slate-400" colSpan={head.length}>
+              <td className="td py-8 text-center text-ink-faint" colSpan={head.length}>
                 {empty}
               </td>
             </tr>

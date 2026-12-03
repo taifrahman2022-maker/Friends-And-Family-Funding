@@ -51,7 +51,7 @@ export default function MeetingDetail() {
       />
       <div className="mb-3 flex items-center gap-2">
         <Badge kind={m.status === 'held' ? 'paid' : m.status === 'cancelled' ? 'reversed' : 'pending'}>{m.status}</Badge>
-        {saved && <span className="text-sm text-emerald-700">{saved}</span>}
+        {saved && <span className="text-sm text-brand-600">{saved}</span>}
       </div>
       <ErrorBox error={actionError} />
 
@@ -59,7 +59,7 @@ export default function MeetingDetail() {
         <div className="space-y-4 lg:col-span-2">
           <div className="card">
             <h2 className="mb-2 font-semibold">Agenda</h2>
-            <p className="whitespace-pre-wrap text-sm text-slate-700">{m.agenda || '—'}</p>
+            <p className="whitespace-pre-wrap text-sm text-ink">{m.agenda || '—'}</p>
           </div>
 
           {isFinance ? (
@@ -86,11 +86,11 @@ export default function MeetingDetail() {
           ) : (
             <div className="card">
               <h2 className="mb-2 font-semibold">Minutes</h2>
-              <p className="whitespace-pre-wrap text-sm text-slate-700">{m.minutes || 'Not posted yet.'}</p>
+              <p className="whitespace-pre-wrap text-sm text-ink">{m.minutes || 'Not posted yet.'}</p>
               {m.decisions && (
                 <>
                   <h3 className="mb-1 mt-3 text-sm font-semibold">Decisions</h3>
-                  <p className="whitespace-pre-wrap text-sm text-slate-700">{m.decisions}</p>
+                  <p className="whitespace-pre-wrap text-sm text-ink">{m.decisions}</p>
                 </>
               )}
             </div>
@@ -100,13 +100,13 @@ export default function MeetingDetail() {
         <div className="space-y-4">
           <div className="card">
             <h2 className="mb-2 font-semibold">Attendance</h2>
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-brand-50 text-sm">
               {m.attendance.map((a) => (
                 <li key={a.member_id} className="flex items-center justify-between gap-2 py-1.5">
                   <span>{a.member}</span>
                   {isFinance ? (
                     <select
-                      className="rounded border border-slate-300 px-1 py-0.5 text-xs"
+                      className="rounded border border-brand-100 px-1 py-0.5 text-xs"
                       value={a.status || ''}
                       onChange={(e) =>
                         save(() => api.put(`/api/meetings/${m.id}/attendance`, { attendance: [{ member_id: a.member_id, status: e.target.value || null }] }), 'Attendance saved')
@@ -118,7 +118,7 @@ export default function MeetingDetail() {
                       <option value="excused">Excused</option>
                     </select>
                   ) : (
-                    <span className="text-xs text-slate-500">{a.status || '—'}</span>
+                    <span className="text-xs text-ink-soft">{a.status || '—'}</span>
                   )}
                 </li>
               ))}
@@ -126,7 +126,7 @@ export default function MeetingDetail() {
           </div>
           <div className="card">
             <h2 className="mb-2 font-semibold">Documents</h2>
-            {m.documents.length === 0 && <p className="text-sm text-slate-500">None yet.</p>}
+            {m.documents.length === 0 && <p className="text-sm text-ink-soft">None yet.</p>}
             <ul className="space-y-1 text-sm">
               {m.documents.map((d) => (
                 <li key={d.id}>

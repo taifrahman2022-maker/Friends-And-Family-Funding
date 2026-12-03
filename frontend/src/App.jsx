@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Loading } from './components/ui'
 import AppLayout from './layouts/AppLayout'
+import Collection from './pages/Collection'
 import AcceptInvite from './pages/AcceptInvite'
 import Admin from './pages/Admin'
 import Dashboard from './pages/Dashboard'
@@ -19,6 +20,7 @@ import Payments from './pages/Payments'
 import ProposalDetail from './pages/ProposalDetail'
 import Proposals from './pages/Proposals'
 import Reports from './pages/Reports'
+import Yearly from './pages/Yearly'
 import { useAuth } from './services/auth'
 
 export default function App() {
@@ -40,6 +42,8 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="members" element={<Members />} />
         <Route path="members/:id" element={<MemberDetail />} />
+        <Route path="this-month" element={<Collection />} />
+        <Route path="yearly" element={<Yearly />} />
         <Route path="payments" element={<Payments />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="ledger" element={<Ledger />} />

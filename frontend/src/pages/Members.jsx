@@ -5,6 +5,7 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, ROLE_LABELS, todayISO } from '../utils/format'
+import { assignableRoles } from './Admin'
 
 export default function Members() {
   const { isAdmin } = useAuth()
@@ -28,7 +29,7 @@ export default function Members() {
                 <Link to={`/members/${m.id}`} className="font-medium text-brand-600 hover:underline">
                   {m.full_name}
                 </Link>
-                {m.is_founding && <span className="ml-2 text-xs text-slate-400">founding</span>}
+                {m.is_founding && <span className="ml-2 text-xs text-ink-faint">founding</span>}
               </td>
               <td className="td">{dateLabel(m.joined_on)}</td>
               <td className="td tabular-nums">{bdt(m.summary.expected)}</td>
@@ -38,7 +39,7 @@ export default function Members() {
               </td>
               <td className="td tabular-nums">{Number(m.summary.credit) > 0 ? bdt(m.summary.credit) : '—'}</td>
               <td className="td tabular-nums">{m.summary.pending_count ? bdt(m.summary.pending_amount) : '—'}</td>
-              <td className="td">{m.has_login ? ROLE_LABELS[m.role] : <span className="text-slate-400">No login</span>}</td>
+              <td className="td">{m.has_login ? ROLE_LABELS[m.role] : <span className="text-ink-faint">No login</span>}</td>
             </tr>
           ))}
         </Table>
@@ -57,6 +58,7 @@ export default function Members() {
 }
 
 function AddMember({ onClose, onSaved }) {
+  const { user } = useAuth()
   const [error, setError] = useState(null)
   const rules = useApi('/api/admin/rules')
   // Founding members joined when contributions started; default the date to the first rule.
@@ -122,7 +124,7 @@ function AddMember({ onClose, onSaved }) {
         </Field>
         {loginMode !== 'none' && (
           <Field label="Role">
-            <Select name="role" defaultValue="member" options={Object.entries(ROLE_LABELS).reverse()} />
+            <Select name="role" defaultValue="member" options={assignableRoles(user.role).reverse()} />
           </Field>
         )}
         {loginMode === 'password' && (

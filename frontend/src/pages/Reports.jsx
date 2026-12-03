@@ -58,19 +58,19 @@ export default function Reports() {
           <div className="space-y-5">
             <div className="card">
               <h2 className="font-semibold">{r.title}</h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-soft">
                 {dateLabel(r.period.from)} to {dateLabel(r.period.to)}
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:max-w-md">
                 <dt>Opening balance</dt>
                 <dd className="text-right tabular-nums">{bdt(r.opening_balance)}</dd>
                 {Object.entries(r.inflow).map(([k, v]) => [
-                  <dt key={`i${k}`} className="text-emerald-700">+ {label(k)}</dt>,
-                  <dd key={`iv${k}`} className="text-right tabular-nums text-emerald-700">{bdt(v)}</dd>,
+                  <dt key={`i${k}`} className="text-brand-600">+ {label(k)}</dt>,
+                  <dd key={`iv${k}`} className="text-right tabular-nums text-brand-600">{bdt(v)}</dd>,
                 ])}
                 {Object.entries(r.outflow).map(([k, v]) => [
-                  <dt key={`o${k}`} className="text-red-700">− {label(k)}</dt>,
-                  <dd key={`ov${k}`} className="text-right tabular-nums text-red-700">{bdt(v)}</dd>,
+                  <dt key={`o${k}`} className="text-flag-700">− {label(k)}</dt>,
+                  <dd key={`ov${k}`} className="text-right tabular-nums text-flag-700">{bdt(v)}</dd>,
                 ])}
                 <dt className="border-t pt-1 font-semibold">Closing balance</dt>
                 <dd className="border-t pt-1 text-right font-semibold tabular-nums">{bdt(r.closing_balance)}</dd>

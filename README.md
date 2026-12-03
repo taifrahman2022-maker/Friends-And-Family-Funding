@@ -10,7 +10,9 @@ Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL
 
 | Area | Status |
 |---|---|
-| Login, roles (Super Admin / Treasurer / Member), account lockout after 5 failed attempts | ✅ |
+| Login, roles (Super Admin / Admin / Treasurer / Accountant / Member), account lockout after 5 failed attempts | ✅ |
+| Accountant records money received only from the 15th to the 30th (month end in short months); one accountant at a time | ✅ |
+| "This month" collection list, fresh every month; yearly members × months summary; automatic reminder when the window opens | ✅ |
 | Member profiles; accounts created manually **or** by one-time invitation link | ✅ |
 | Automatic monthly dues and May/November boosters, from each member's join month | ✅ |
 | Contribution rules that can change from a future month without touching past dues | ✅ |

@@ -13,14 +13,16 @@ Source: *Friends And Family Funding — Complete Project Summary & Software Requ
 The booster is ৳2,000 total, replacing the normal ৳1,000 in May and November. These figures are checked by `backend/tests/test_finance.py`.
 
 ## Roles
-| Permission | Super Admin | Treasurer | Member |
-|---|---|---|---|
-| Manage accounts, rules, audit log | ✓ | — | — |
-| View dashboard, members, reports, ledger | ✓ | ✓ | ✓ |
-| Submit payments | ✓ (any member) | ✓ (any member) | ✓ (own only) |
-| Verify / reject / reverse payments | ✓ | ✓ | — |
-| Manage expenses and ledger entries | ✓ | ✓ | — |
-| Approve investments | Group voting rules (Phase 5) | | |
+| Permission | Super Admin | Admin | Treasurer | Accountant | Member |
+|---|---|---|---|---|---|
+| Appoint / change / remove Admins | ✓ | — | — | — | — |
+| Manage accounts, roles, rules, audit log, backup | ✓ | ✓ (not Admins) | — | — | — |
+| View dashboard, members, reports, ledger, yearly summary | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Record or verify money received | ✓ | ✓ | ✓ | ✓ 15th–30th only | own submission only |
+| Reverse payments, expenses, ledger, investments, meetings | ✓ | ✓ | ✓ | — | — |
+| Approve investments | group vote | group vote | group vote | group vote | group vote |
+
+There is at most one Accountant. Nobody can verify a payment for their own account.
 
 ## Decisions made while building (change if the group disagrees)
 - **Partial payments** are applied to the oldest unpaid month first. **Overpayments** are held as credit and applied to the next months automatically.

@@ -82,16 +82,16 @@ export default function ProposalDetail() {
         <div className="card lg:col-span-2">
           {p.kind === 'investment' && (
             <dl className="mb-3 grid grid-cols-2 gap-2 text-sm">
-              <dt className="text-slate-500">Business</dt>
+              <dt className="text-ink-soft">Business</dt>
               <dd className="font-medium">{p.business_name}</dd>
-              <dt className="text-slate-500">Amount</dt>
+              <dt className="text-ink-soft">Amount</dt>
               <dd className="font-medium">{bdt(p.amount_requested)}</dd>
-              <dt className="text-slate-500">Profit sharing</dt>
+              <dt className="text-ink-soft">Profit sharing</dt>
               <dd className="font-medium">{labelOf(POLICIES, p.distribution_policy)}</dd>
             </dl>
           )}
-          <p className="whitespace-pre-wrap text-sm text-slate-700">{p.description}</p>
-          {p.policy_notes && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{p.policy_notes}</p>}
+          <p className="whitespace-pre-wrap text-sm text-ink">{p.description}</p>
+          {p.policy_notes && <p className="mt-3 whitespace-pre-wrap rounded-lg bg-brand-50 p-3 text-sm">{p.policy_notes}</p>}
           {p.document_url && (
             <a href={p.document_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-brand-600 underline">
               Open attached document
@@ -103,7 +103,7 @@ export default function ProposalDetail() {
           {p.status === 'open' ? (
             <>
               <h2 className="mb-2 font-semibold">Your vote</h2>
-              {p.my_vote && <p className="mb-2 text-sm text-slate-500">You voted <b>{p.my_vote}</b>. You can change it until voting closes.</p>}
+              {p.my_vote && <p className="mb-2 text-sm text-ink-soft">You voted <b>{p.my_vote}</b>. You can change it until voting closes.</p>}
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -115,7 +115,7 @@ export default function ProposalDetail() {
                   <input name="comment" className="input" maxLength={500} />
                 </Field>
                 <div className="grid grid-cols-3 gap-2">
-                  <button value="yes" className="btn bg-emerald-600 text-white hover:bg-emerald-700">
+                  <button value="yes" className="btn bg-brand-600 text-white hover:bg-brand-700">
                     Yes
                   </button>
                   <button value="no" className="btn-danger">
@@ -150,10 +150,10 @@ export default function ProposalDetail() {
                 <button className="btn-primary w-full">Create investment</button>
               </form>
             ) : (
-              <p className="text-sm text-slate-600">Approved. The treasurer will set up the investment.</p>
+              <p className="text-sm text-ink-soft">Approved. The treasurer will set up the investment.</p>
             )
           ) : (
-            <p className="text-sm text-slate-600">Voting is closed. Result: {p.status}.</p>
+            <p className="text-sm text-ink-soft">Voting is closed. Result: {p.status}.</p>
           )}
         </div>
       </div>

@@ -74,7 +74,7 @@ export default function InvestmentDetail() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="card lg:col-span-2">
           <h2 className="mb-2 font-semibold">About</h2>
-          <p className="whitespace-pre-wrap text-sm text-slate-700">{inv.description || '—'}</p>
+          <p className="whitespace-pre-wrap text-sm text-ink">{inv.description || '—'}</p>
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
             {inv.agreement_url && (
               <a className="text-brand-600 underline" href={inv.agreement_url} target="_blank" rel="noreferrer">
@@ -93,8 +93,8 @@ export default function InvestmentDetail() {
           {inv.policy ? (
             <>
               <p className="text-sm font-medium">{labelOf(POLICIES, inv.policy.policy)}</p>
-              {inv.policy.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{inv.policy.notes}</p>}
-              <p className="mt-1 text-xs text-slate-500">
+              {inv.policy.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{inv.policy.notes}</p>}
+              <p className="mt-1 text-xs text-ink-soft">
                 Since {dateLabel(inv.policy.effective_from)}
                 {inv.policy.proposal_id && (
                   <>
@@ -102,10 +102,10 @@ export default function InvestmentDetail() {
                   </>
                 )}
               </p>
-              {inv.policies.length > 1 && <p className="mt-2 text-xs text-slate-500">{inv.policies.length - 1} earlier agreement(s) kept on record.</p>}
+              {inv.policies.length > 1 && <p className="mt-2 text-xs text-ink-soft">{inv.policies.length - 1} earlier agreement(s) kept on record.</p>}
             </>
           ) : (
-            <p className="text-sm text-slate-500">None</p>
+            <p className="text-sm text-ink-soft">None</p>
           )}
           {isFinance && (
             <button className="btn-secondary mt-3 w-full" onClick={() => setModal('policy')}>
@@ -118,14 +118,14 @@ export default function InvestmentDetail() {
       <h2 className="mb-2 mt-6 font-semibold">History</h2>
       <Table head={['Date', 'Entry', 'Amount', 'Ledger ref', 'Details', '']} empty="Nothing recorded yet.">
         {inv.entries.map((e) => (
-          <tr key={e.id} className={e.voided ? 'text-slate-400 line-through' : ''}>
+          <tr key={e.id} className={e.voided ? 'text-ink-faint line-through' : ''}>
             <td className="td">{dateLabel(e.txn_date)}</td>
             <td className="td">
-              {e.label} {!e.moves_cash && <span className="text-xs text-slate-400">(report)</span>}
+              {e.label} {!e.moves_cash && <span className="text-xs text-ink-faint">(report)</span>}
             </td>
             <td className="td tabular-nums">{bdt(e.amount)}</td>
             <td className="td font-mono text-xs">{e.reference || (e.shares.length ? `${e.shares.length} payouts` : '—')}</td>
-            <td className="td max-w-sm whitespace-normal text-xs text-slate-600">
+            <td className="td max-w-sm whitespace-normal text-xs text-ink-soft">
               {e.description}
               {e.shares.length > 0 && <div>{e.shares.map((s) => `${s.member} ${bdt(s.amount)}`).join(' · ')}</div>}
               {e.document_url && (
@@ -262,7 +262,7 @@ function DistributeModal({ inv, onClose, onSaved }) {
   return (
     <Modal title={`Distribute profit — ${inv.name}`} onClose={onClose}>
       <ErrorBox error={error || previewError} />
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-soft">
         Agreement: <b>{labelOf(POLICIES, inv.policy?.policy)}</b>. Available to distribute: <b>{bdt(available)}</b>. Each member's share is paid out
         of the group account and recorded in the ledger under their name.
       </p>
@@ -308,12 +308,12 @@ function DistributeModal({ inv, onClose, onSaved }) {
                   />
                 </label>
               ))}
-            <p className={`text-sm ${Math.abs(customTotal - Number(amount)) < 0.005 ? 'text-emerald-700' : 'text-red-700'}`}>
+            <p className={`text-sm ${Math.abs(customTotal - Number(amount)) < 0.005 ? 'text-brand-600' : 'text-flag-700'}`}>
               Shares total {bdt(customTotal)} of {bdt(amount)}
             </p>
           </div>
         ) : (
-          <ul className="mb-3 divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
+          <ul className="mb-3 divide-y divide-brand-50 rounded-lg border border-brand-100 text-sm">
             {(preview?.shares || []).map((s) => (
               <li key={s.member_id} className="flex justify-between px-3 py-1.5">
                 <span>{s.member}</span>
@@ -339,7 +339,7 @@ function PolicyModal({ inv, onClose, onSaved }) {
   return (
     <Modal title="Change profit-sharing agreement" onClose={onClose}>
       <ErrorBox error={error} />
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-soft">
         A new agreement needs its own approved vote. Create a General proposal first. The current agreement stays on record.
       </p>
       <form

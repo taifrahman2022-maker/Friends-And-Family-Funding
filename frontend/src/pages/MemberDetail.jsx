@@ -66,7 +66,7 @@ export default function MemberDetail() {
       <ErrorBox error={actionError} />
 
       <div className="mb-3 flex items-center gap-2 text-sm">
-        <span className="text-slate-500">Show</span>
+        <span className="text-ink-soft">Show</span>
         <select className="input w-auto" value={year} onChange={(e) => setYear(e.target.value)}>
           <option value="">All years</option>
           {years.map((y) => (
@@ -91,12 +91,12 @@ export default function MemberDetail() {
       <h2 className="mb-2 mt-6 font-semibold">Monthly dues</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {s.months.map((x) => (
-          <div key={x.period} className="rounded-lg border border-slate-200 bg-white p-2 text-sm">
+          <div key={x.period} className="rounded-lg border border-brand-100 bg-white p-2 text-sm">
             <div className="flex items-center justify-between">
               <span className="font-medium">{monthLabel(x.period)}</span>
               {x.kind === 'booster' && <Badge kind="booster">Booster</Badge>}
             </div>
-            <div className="mt-1 tabular-nums text-slate-600">
+            <div className="mt-1 tabular-nums text-ink-soft">
               {bdt(x.paid)} / {bdt(x.amount_due)}
             </div>
             <div className="mt-1">
@@ -117,7 +117,7 @@ export default function MemberDetail() {
             <td className="td">
               <Badge kind={p.status}>{p.status}</Badge>
             </td>
-            <td className="td text-xs text-slate-500">{p.allocations.map((a) => `${monthLabel(a.period)} ${bdt(a.amount)}`).join(', ') || '—'}</td>
+            <td className="td text-xs text-ink-soft">{p.allocations.map((a) => `${monthLabel(a.period)} ${bdt(a.amount)}`).join(', ') || '—'}</td>
           </tr>
         ))}
       </Table>

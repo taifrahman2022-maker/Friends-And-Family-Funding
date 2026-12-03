@@ -27,7 +27,7 @@ export default function Expenses() {
       ) : (
         <Table head={['Date', 'Category', 'Description', 'Paid from', 'Amount', 'Ledger ref', '']} empty="No expenses recorded.">
           {(data || []).map((e) => (
-            <tr key={e.id} className={e.voided ? 'text-slate-400 line-through' : ''}>
+            <tr key={e.id} className={e.voided ? 'text-ink-faint line-through' : ''}>
               <td className="td">{dateLabel(e.expense_date)}</td>
               <td className="td">{labelOf(EXPENSE_CATEGORIES, e.category)}</td>
               <td className="td max-w-xs truncate">

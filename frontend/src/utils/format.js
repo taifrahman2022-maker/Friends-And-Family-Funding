@@ -46,7 +46,7 @@ export const EXPENSE_CATEGORIES = [
   ['technology', 'Technology'],
   ['other', 'Other'],
 ]
-export const ROLE_LABELS = { super_admin: 'Super Admin', treasurer: 'Treasurer', member: 'Member' }
+export const ROLE_LABELS = { super_admin: 'Super Admin', admin: 'Admin', treasurer: 'Treasurer', accountant: 'Accountant', member: 'Member' }
 
 export const labelOf = (pairs, key) => (pairs.find(([k]) => k === key) || [key, key])[1]
 

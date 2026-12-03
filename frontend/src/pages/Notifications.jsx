@@ -28,20 +28,20 @@ export default function Notifications() {
         actions={data?.unread > 0 && <button className="btn-secondary" onClick={markAll}>Mark all as read</button>}
       />
       <ErrorBox error={error} />
-      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-        {(data?.items || []).length === 0 && <p className="p-6 text-center text-sm text-slate-400">Nothing yet.</p>}
+      <div className="divide-y divide-brand-50 rounded-xl border border-brand-100 bg-white">
+        {(data?.items || []).length === 0 && <p className="p-6 text-center text-sm text-ink-faint">Nothing yet.</p>}
         {(data?.items || []).map((n) => (
           <Link
             key={n.id}
             to={n.link || '#'}
             onClick={() => open(n)}
-            className={`block px-4 py-3 hover:bg-slate-50 ${n.read ? '' : 'bg-brand-50'}`}
+            className={`block px-4 py-3 hover:bg-brand-50 ${n.read ? '' : 'bg-brand-50'}`}
           >
             <div className="flex items-start justify-between gap-3">
-              <span className={`text-sm ${n.read ? 'text-slate-700' : 'font-semibold text-slate-900'}`}>{n.title}</span>
-              <span className="whitespace-nowrap text-xs text-slate-400">{dateTimeLabel(n.created_at)}</span>
+              <span className={`text-sm ${n.read ? 'text-ink' : 'font-semibold text-ink'}`}>{n.title}</span>
+              <span className="whitespace-nowrap text-xs text-ink-faint">{dateTimeLabel(n.created_at)}</span>
             </div>
-            {n.body && <p className="mt-0.5 text-sm text-slate-500">{n.body}</p>}
+            {n.body && <p className="mt-0.5 text-sm text-ink-soft">{n.body}</p>}
           </Link>
         ))}
       </div>

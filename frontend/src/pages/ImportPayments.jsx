@@ -30,7 +30,7 @@ export default function ImportPayments({ onClose, onSaved }) {
   const s = result?.summary
   return (
     <Modal title="Import past payments" onClose={onClose}>
-      <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-slate-600">
+      <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
         <li>
           <button className="text-brand-600 underline" onClick={() => download('/api/payments/import/template', 'faff-payments-template.csv').catch(setError)}>
             Download the template
@@ -51,7 +51,7 @@ export default function ImportPayments({ onClose, onSaved }) {
         }}
       />
       {s && (
-        <div className={`mb-3 rounded-lg p-3 text-sm ${s.errors ? 'bg-red-50 text-red-800' : result.saved ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-50'}`}>
+        <div className={`mb-3 rounded-lg p-3 text-sm ${s.errors ? 'bg-flag-50 text-flag-700' : result.saved ? 'bg-brand-50 text-brand-600' : 'bg-brand-50'}`}>
           {result.saved ? 'Imported: ' : 'Preview: '}
           {s.new} new payment{s.new === 1 ? '' : 's'} ({bdt(s.new_total)}), {s.exists} already recorded, {s.errors} with errors.
           {s.errors > 0 && ' Fix the rows marked in red and choose the file again.'}
@@ -69,7 +69,7 @@ export default function ImportPayments({ onClose, onSaved }) {
                 <td className="td">{r.method ? labelOf(METHODS, r.method) : '—'}</td>
                 <td className="td whitespace-normal">
                   {r.status === 'error' ? (
-                    <span className="text-xs text-red-700">{r.errors.join('; ')}</span>
+                    <span className="text-xs text-flag-700">{r.errors.join('; ')}</span>
                   ) : (
                     <Badge kind={r.status === 'new' ? 'paid' : 'reversed'}>{r.status === 'new' ? 'new' : 'already recorded'}</Badge>
                   )}

@@ -16,9 +16,9 @@ const TABS = [
 ]
 
 export default function Payments() {
-  const { user, isFinance } = useAuth()
+  const { user, isFinance, canReceive } = useAuth()
   const [params, setParams] = useSearchParams()
-  const status = params.get('status') ?? (isFinance ? 'pending' : '')
+  const status = params.get('status') ?? (canReceive ? 'pending' : '')
   const { data, error, loading, reload } = useApi(`/api/payments${status ? `?status=${status}` : ''}`)
   const [submitting, setSubmitting] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -39,7 +39,7 @@ export default function Payments() {
     <>
       <PageHeader
         title="Payments"
-        subtitle={isFinance ? 'Verify submissions against bKash/Nagad/bank records before approving.' : 'Submit your payment details here. The treasurer verifies them.'}
+        subtitle={canReceive ? 'Check each submission against the bKash, Nagad or bank record before verifying it.' : 'Submit your payment details here. The accountant or treasurer verifies them.'}
         actions={
           <>
             {isFinance && (
@@ -48,7 +48,7 @@ export default function Payments() {
               </button>
             )}
             <button className="btn-primary" onClick={() => setSubmitting(true)}>
-              {isFinance ? 'Record payment' : 'Submit my payment'}
+              {canReceive ? 'Record payment' : 'Submit my payment'}
             </button>
           </>
         }
@@ -58,7 +58,7 @@ export default function Payments() {
           <button
             key={k}
             onClick={() => setParams(k ? { status: k } : { status: '' })}
-            className={`rounded-full px-3 py-1 text-sm ${status === k ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}
+            className={`rounded-full px-3 py-1 text-sm ${status === k ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft ring-1 ring-brand-100'}`}
           >
             {label}
           </button>
@@ -85,11 +85,11 @@ export default function Payments() {
               </td>
               <td className="td">
                 <Badge kind={p.status}>{p.status}</Badge>
-                {p.rejection_reason && <div className="mt-1 max-w-[12rem] whitespace-normal text-xs text-slate-500">{p.rejection_reason}</div>}
+                {p.rejection_reason && <div className="mt-1 max-w-[12rem] whitespace-normal text-xs text-ink-soft">{p.rejection_reason}</div>}
               </td>
-              <td className="td text-xs text-slate-500">{p.allocations.map((a) => monthLabel(a.period)).join(', ') || '—'}</td>
+              <td className="td text-xs text-ink-soft">{p.allocations.map((a) => monthLabel(a.period)).join(', ') || '—'}</td>
               <td className="td text-right">
-                {isFinance && p.status === 'pending' && p.member_id !== user.member_id && (
+                {canReceive && p.status === 'pending' && p.member_id !== user.member_id && (
                   <div className="flex justify-end gap-1">
                     <button className="btn-primary px-2 py-1" onClick={() => act(`/api/payments/${p.id}/verify`)}>
                       Verify
@@ -135,8 +135,8 @@ export default function Payments() {
   )
 }
 
-function SubmitPayment({ onClose, onSaved }) {
-  const { user, isFinance } = useAuth()
+export function SubmitPayment({ onClose, onSaved, preset = {} }) {
+  const { user, canReceive: isFinance } = useAuth()
   const members = useApi(isFinance ? '/api/members' : null)
   const [method, setMethod] = useState('bkash')
   const [error, setError] = useState(null)
@@ -176,12 +176,12 @@ function SubmitPayment({ onClose, onSaved }) {
       <form onSubmit={onSubmit}>
         {isFinance && (
           <Field label="Member">
-            <Select name="member_id" defaultValue={user.member_id || ''} options={[['', 'Choose member…'], ...memberOptions]} required />
+            <Select name="member_id" key={memberOptions.length} defaultValue={preset.member_id || user.member_id || ''} options={[['', 'Choose member…'], ...memberOptions]} required />
           </Field>
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Amount (৳)" hint="Normal month 1,000. May & November 2,000.">
-            <input name="amount" type="number" min="1" step="0.01" className="input" defaultValue="1000" required />
+            <input name="amount" type="number" min="1" step="0.01" className="input" defaultValue={preset.amount ? Number(preset.amount) : 1000} required />
           </Field>
           <Field label="Date paid">
             <input name="paid_on" type="date" max={todayISO()} defaultValue={todayISO()} className="input" required />
@@ -202,9 +202,9 @@ function SubmitPayment({ onClose, onSaved }) {
           <input name="note" className="input" placeholder="e.g. includes next month in advance" />
         </Field>
         {isFinance && (
-          <div className="mb-3 rounded-lg bg-slate-50 p-3">
+          <div className="mb-3 rounded-lg bg-brand-50 p-3">
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="verify_now" /> I have checked the money arrived. Verify now.
+              <input type="checkbox" name="verify_now" defaultChecked={Boolean(preset.member_id)} /> I have checked the money arrived. Verify now.
             </label>
             <Field label="Received into (optional)">
               <Select name="account" defaultValue="" options={[['', 'Same as method'], ...ACCOUNTS]} />
@@ -212,7 +212,7 @@ function SubmitPayment({ onClose, onSaved }) {
           </div>
         )}
         {dupeOf && (
-          <p className="mb-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
+          <p className="mb-3 rounded-lg bg-marigold-50 p-2 text-sm text-marigold-700">
             Looks like payment #{dupeOf}. Press Submit again only if this really is a second, separate payment.
           </p>
         )}

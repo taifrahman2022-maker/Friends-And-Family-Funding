@@ -27,8 +27,8 @@ export default function Meetings() {
             <Link key={m.id} to={`/meetings/${m.id}`} className="card hover:border-brand-500">
               <div className="text-xs font-medium uppercase text-brand-600">Upcoming</div>
               <div className="mt-1 font-semibold">{m.title}</div>
-              <div className="text-sm text-slate-600">{dateTimeLabel(m.scheduled_at)}</div>
-              {m.location && <div className="truncate text-sm text-slate-500">{m.location}</div>}
+              <div className="text-sm text-ink-soft">{dateTimeLabel(m.scheduled_at)}</div>
+              {m.location && <div className="truncate text-sm text-ink-soft">{m.location}</div>}
             </Link>
           ))}
         </div>

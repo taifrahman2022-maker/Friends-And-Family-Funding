@@ -29,7 +29,7 @@ export default function Proposals() {
           <button
             key={k}
             onClick={() => setStatus(k)}
-            className={`rounded-full px-3 py-1 text-sm ${status === k ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}
+            className={`rounded-full px-3 py-1 text-sm ${status === k ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft ring-1 ring-brand-100'}`}
           >
             {label}
           </button>
@@ -46,7 +46,7 @@ export default function Proposals() {
                 <Link to={`/proposals/${p.id}`} className="font-medium text-brand-600 hover:underline">
                   {p.title}
                 </Link>
-                <div className="text-xs text-slate-400">by {p.proposed_by}</div>
+                <div className="text-xs text-ink-faint">by {p.proposed_by}</div>
               </td>
               <td className="td tabular-nums">{p.amount_requested ? bdt(p.amount_requested) : '—'}</td>
               <td className="td tabular-nums">
@@ -59,7 +59,7 @@ export default function Proposals() {
               <td className="td">
                 <Badge kind={p.status === 'approved' ? 'paid' : p.status === 'open' ? 'pending' : 'unpaid'}>{p.status}</Badge>
               </td>
-              <td className="td">{p.my_vote || (p.status === 'open' ? <span className="text-amber-700">not voted</span> : '—')}</td>
+              <td className="td">{p.my_vote || (p.status === 'open' ? <span className="text-marigold-700">not voted</span> : '—')}</td>
             </tr>
           ))}
         </Table>

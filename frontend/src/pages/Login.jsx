@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ErrorBox, Field } from '../components/ui'
+import { TakaSeal } from '../layouts/AppLayout'
 import { useAuth } from '../services/auth'
 
 export default function Login() {
@@ -22,22 +23,28 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-900 p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h1 className="text-xl font-semibold text-slate-900">Friends And Family Funding</h1>
-        <p className="mb-5 mt-1 text-sm text-slate-500">Private group finances. Members only.</p>
-        <ErrorBox error={error} />
-        <Field label="Email">
-          <input name="email" type="email" className="input" autoComplete="username" required />
-        </Field>
-        <Field label="Password">
-          <input name="password" type="password" className="input" autoComplete="current-password" required />
-        </Field>
-        <button className="btn-primary mt-2 w-full" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </button>
-        <p className="mt-4 text-xs text-slate-500">New member? Use the invitation link the Super Admin sent you.</p>
-      </form>
+    <div className="flex min-h-screen items-center justify-center bg-brand-800 p-4" style={{ backgroundImage: 'var(--stitch-bg)' }}>
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <TakaSeal size={64} />
+          <h1 className="mt-4 text-3xl font-bold text-white">Friends And Family Funding</h1>
+          <p className="mt-1 text-marigold-400">Ten members. One shared purse.</p>
+        </div>
+        <form onSubmit={onSubmit} className="rounded-2xl bg-white p-6 shadow-2xl">
+          <ErrorBox error={error} />
+          <Field label="Email">
+            <input name="email" type="email" className="input" autoComplete="username" required />
+          </Field>
+          <Field label="Password">
+            <input name="password" type="password" className="input" autoComplete="current-password" required />
+          </Field>
+          <button className="btn-primary mt-2 w-full py-2.5 text-base" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+          <div className="stitch my-5" />
+          <p className="text-center text-sm text-ink-faint">New member? Open the invitation link the Admin sent you.</p>
+        </form>
+      </div>
     </div>
   )
 }

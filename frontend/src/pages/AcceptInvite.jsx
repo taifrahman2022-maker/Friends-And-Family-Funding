@@ -37,7 +37,7 @@ export default function AcceptInvite() {
         {!invite && !error && <Loading />}
         {invite && (
           <form onSubmit={onSubmit}>
-            <p className="mb-4 text-sm text-slate-600">
+            <p className="mb-4 text-sm text-ink-soft">
               Welcome, <b>{invite.member_name}</b>. Choose a password for <b>{invite.email}</b>.
             </p>
             <Field label="Password" hint="At least 10 characters.">
