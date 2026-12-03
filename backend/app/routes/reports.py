@@ -1,0 +1,59 @@
+from flask import Blueprint, Response, jsonify, request
+
+from ..extensions import db
+from ..services import exports
+from ..services.contributions import generate_dues
+from ..services.reports import annual_report, dashboard, monthly_report
+from ..utils.auth import login_required
+from ..utils.dates import current_month
+from ..utils.errors import ApiError
+
+bp = Blueprint("reports", __name__, url_prefix="/api")
+
+
+def _fresh_month():
+    through = current_month()
+    if generate_dues(through):
+        db.session.commit()
+    return through
+
+
+@bp.get("/dashboard")
+@login_required()
+def get_dashboard():
+    return jsonify(dashboard(_fresh_month()))
+
+
+def _report():
+    through = _fresh_month()
+    kind = request.args.get("kind", "annual")
+    year = request.args.get("year", type=int) or through.year
+    if kind == "monthly":
+        month = request.args.get("month", type=int) or through.month
+        if not 1 <= month <= 12:
+            raise ApiError("Month must be 1-12")
+        return monthly_report(year, month, through), f"faff-{year}-{month:02d}"
+    if kind == "annual":
+        return annual_report(year, through), f"faff-{year}-annual"
+    raise ApiError("kind must be 'monthly' or 'annual'")
+
+
+@bp.get("/reports")
+@login_required()
+def get_report():
+    report, _ = _report()
+    return jsonify(report)
+
+
+@bp.get("/reports/export")
+@login_required()
+def export_report():
+    report, name = _report()
+    fmt = request.args.get("format", "pdf")
+    if fmt == "pdf":
+        body, mime = exports.to_pdf(report), "application/pdf"
+    elif fmt == "xlsx":
+        body, mime = exports.to_xlsx(report), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        raise ApiError("format must be pdf or xlsx")
+    return Response(body, mimetype=mime, headers={"Content-Disposition": f'attachment; filename="{name}.{fmt}"'})

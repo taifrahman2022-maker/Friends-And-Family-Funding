@@ -1,0 +1,25 @@
+# Database design
+
+All money columns are `NUMERIC(14,2)`. Times are stored with time zone.
+
+| Table | Purpose | Key rules |
+|---|---|---|
+| `users` | Login accounts | unique email; role ∈ super_admin/treasurer/member; lockout fields |
+| `members` | Member profiles | `joined_on` decides the first month owed; status active/inactive |
+| `invitations` | One-time registration links | only a SHA-256 hash of the token is stored; expires after 7 days |
+| `contribution_rules` | Normal/booster amounts from a month onward | new rules only for months with no dues yet |
+| `contribution_dues` | What each member owes each month | unique (member, month) |
+| `payment_submissions` | Payments members/treasurer report | status pending → verified / rejected; verified → reversed |
+| `payment_allocations` | Which month a verified payment covers | rebuilt when a payment is reversed |
+| `transactions` | **Immutable ledger** | no UPDATE/DELETE (app + Postgres trigger); `reverses_id` links corrections; reference `TXN-YYYY-NNNNNN` from id |
+| `expenses` | Group spending | each has a ledger transaction; voided by reversing it |
+| `audit_logs` | Who did what, when, from where | immutable |
+
+Planned (Phase 5–6): `investments`, `investment_transactions`, `investment_policies`, `proposals`, `votes`, `documents`, `meetings`.
+
+## Derived figures
+- **Expected** = sum of dues up to the current month.
+- **Paid** = sum of allocations to those dues.
+- **Outstanding** = expected − paid.
+- **Credit** = verified payments − allocations (paid in advance).
+- **Available cash** = ledger in − ledger out, also split by account (cash, bank, bKash, Nagad, other).

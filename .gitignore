@@ -1,0 +1,31 @@
+# Secrets and local config
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+instance/
+
+# Node
+node_modules/
+dist/
+
+# Private data: never commit real member data, statements or receipts
+*.sql
+*.dump
+backups/
+private/
+uploads/
+*.pdf
+*.xlsx
+*.csv
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
