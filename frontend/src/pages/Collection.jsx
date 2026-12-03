@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Badge, ErrorBox, Loading } from '../components/ui'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, monthLabel } from '../utils/format'
-import { SubmitPayment } from './Payments'
+import RecordPayment from '../components/RecordPayment'
 
 function shiftMonth(ym, n) {
   const [y, m] = ym.split('-').map(Number)
@@ -36,6 +36,10 @@ function WindowNote({ w }) {
 }
 
 export default function Collection() {
+  return <CollectionBoard />
+}
+
+export function CollectionBoard({ compact = false }) {
   const [month, setMonth] = useState(null) // null = always the current month, so the list is fresh each month
   const { data, error, loading, reload } = useApi(`/api/collection${month ? `?month=${month}` : ''}`)
   const [recording, setRecording] = useState(null)
@@ -62,7 +66,7 @@ export default function Collection() {
               </button>
             )}
           </div>
-          <h1 className="mt-2 text-[44px] font-bold leading-none text-brand-800">{monthLabel(data.month)}</h1>
+          <h1 className={`mt-2 font-bold leading-none text-brand-800 ${compact ? 'text-[34px]' : 'text-[44px]'}`}>{monthLabel(data.month)}</h1>
           <p className="mt-2 text-[17px] text-ink-soft">
             <b className="text-brand-700">{bdt(t.collected)}</b> of {bdt(t.expected)} collected. {t.paid} of {t.members} members have paid in full.
           </p>
@@ -119,8 +123,13 @@ export default function Collection() {
       </ul>
 
       {recording && (
-        <SubmitPayment
-          preset={{ member_id: recording.member_id, amount: Number(recording.remaining) > 0 ? recording.remaining : recording.total_outstanding }}
+        <RecordPayment
+          window={data.window}
+          preset={{
+            member_id: recording.member_id,
+            member_name: recording.member,
+            amount: Number(recording.remaining) > 0 ? recording.remaining : recording.total_outstanding,
+          }}
           onClose={() => setRecording(null)}
           onSaved={() => {
             setRecording(null)

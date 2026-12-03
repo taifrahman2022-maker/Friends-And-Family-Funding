@@ -1,10 +1,15 @@
 # User manual
 
 ## Members
-1. Open the invitation link from the Super Admin and choose a password (10+ characters).
-2. After paying by bKash, Nagad, bank or cash, go to **Payments → Submit my payment**. Enter the amount, date, method and the transaction ID exactly as in your SMS. Add a receipt link if you have one.
-3. Your payment shows as **pending** until the treasurer checks the money arrived. Then it becomes **verified** and your month turns green on your member page.
-4. Paid less than the full month? It shows as **partial**. Paid ahead? The extra appears as **advance credit** and is used for the next months automatically.
+1. Open the invitation link from the Admin and choose a password (10+ characters).
+2. Pay the accountant by bKash, Nagad or hand cash. The Dashboard shows how much you owe and the accountant's name and number.
+3. The accountant records it between the 15th and the 30th. You get a notification, and your month turns green on **This month** and **Yearly summary**.
+4. Paid less than the full month? It shows as **partial**. Paid ahead? The extra is used for the next months automatically.
+
+## Accountant
+- Your Dashboard opens on this month's list. It starts fresh on the 1st of every month.
+- From the 15th to the 30th, tap **Record payment** on a member's card. Choose **bKash**, **Nagad** or **Hand cash**, check the amount, add the transaction ID or tap **Take photo** / **Add screenshot**, then **Save**.
+- Outside those dates the button is disabled and shows when the next window opens.
 
 ## Treasurer
 - **Payments → Pending**: check each submission against the bKash/Nagad/bank statement, then **Verify** or **Reject** with a reason.

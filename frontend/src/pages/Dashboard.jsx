@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom'
 import { Badge, ErrorBox, Loading, PageHeader, StatCard, Table } from '../components/ui'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
+import { CollectionBoard } from './Collection'
 import { ACCOUNTS, bdt, dateLabel, labelOf, monthLabel } from '../utils/format'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
 export default function Dashboard() {
   const { data: d, error, loading } = useApi('/api/dashboard')
-  const { isFinance, canReceive } = useAuth()
+  const { user, canReceive } = useAuth()
   if (loading && !d) return <Loading />
   if (error) return <ErrorBox error={error} />
 
@@ -26,7 +27,13 @@ export default function Dashboard() {
     <>
       <PageHeader title="Dashboard" subtitle={`The group's money as of ${monthLabel(d.as_of)}. Only verified payments count.`} />
 
-      {d.me && <MyDues me={d.me} window={d.window} />}
+      {user.role === 'accountant' && (
+        <section className="mb-8 rounded-2xl border border-brand-100 bg-white/80 p-4 shadow-card sm:p-6">
+          <CollectionBoard compact />
+        </section>
+      )}
+
+      {d.me && <MyDues me={d.me} window={d.window} accountant={d.accountant} />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Available group cash" value={bdt(d.available_cash)} tone="good" />
@@ -129,7 +136,7 @@ export default function Dashboard() {
 }
 
 // The signed-in member's own position, shown first because it's what most people open the app for.
-function MyDues({ me, window: w }) {
+function MyDues({ me, window: w, accountant }) {
   const owes = Number(me.outstanding) > 0
   const tm = me.this_month
   return (
@@ -153,9 +160,10 @@ function MyDues({ me, window: w }) {
                 {w.open ? `Pay by ${dateLabel(w.end)}` : `Next collection window opens ${dateLabel(w.next_open)}`}
               </span>
             )}
-            <Link to="/payments" className="btn-gold">
-              Submit a payment
-            </Link>
+            <span className="max-w-xs text-right text-sm text-white">
+              Pay by bKash, Nagad or hand cash
+              {accountant ? ` to ${accountant.name}${accountant.phone ? ` (${accountant.phone})` : ''}` : ' to the accountant'}.
+            </span>
           </div>
         )}
       </div>

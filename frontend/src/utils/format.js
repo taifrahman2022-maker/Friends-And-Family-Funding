@@ -25,7 +25,7 @@ export function dateLabel(iso) {
 }
 
 export const METHODS = [
-  ['cash', 'Cash'],
+  ['cash', 'Hand cash'],
   ['bkash', 'bKash'],
   ['nagad', 'Nagad'],
   ['bank_transfer', 'Bank transfer'],

@@ -43,6 +43,13 @@ export const api = {
   upload: (p, formData) => request('POST', p, formData),
 }
 
+async function fetchBlob(path) {
+  const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${tokenStore.get()}` } })
+  if (!res.ok) throw new ApiError('Could not load the file', res.status)
+  return res.blob()
+}
+api.blob = fetchBlob
+
 export async function download(path, filename) {
   const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${tokenStore.get()}` } })
   if (!res.ok) throw new ApiError('Download failed', res.status)

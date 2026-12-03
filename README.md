@@ -16,7 +16,7 @@ Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL
 | Member profiles; accounts created manually **or** by one-time invitation link | ✅ |
 | Automatic monthly dues and May/November boosters, from each member's join month | ✅ |
 | Contribution rules that can change from a future month without touching past dues | ✅ |
-| Payment submission (cash, bKash, Nagad, bank transfer, other) → treasurer verification | ✅ |
+| The accountant records money received by bKash, Nagad or hand cash, with a photo or screenshot as proof; members see their status and get a notification | ✅ |
 | Partial payments (applied oldest month first) and advance payments (held as credit, applied automatically) | ✅ |
 | Duplicate prevention (same transaction ID, or same member/amount/date/method) | ✅ |
 | Immutable ledger with `TXN-YYYY-NNNNNN` references; corrections only by reversal | ✅ |

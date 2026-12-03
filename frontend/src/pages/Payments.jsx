@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, ReasonModal, Select, Table } from '../components/ui'
+import { Badge, ErrorBox, Loading, Modal, PageHeader, ReasonModal, Table } from '../components/ui'
 import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
+import RecordPayment from '../components/RecordPayment'
 import ImportPayments from './ImportPayments'
-import { ACCOUNTS, bdt, dateLabel, labelOf, METHODS, monthLabel, todayISO } from '../utils/format'
+import { bdt, dateLabel, labelOf, METHODS, monthLabel } from '../utils/format'
 
 const TABS = [
   ['pending', 'Pending'],
@@ -16,7 +17,8 @@ const TABS = [
 ]
 
 export default function Payments() {
-  const { user, isFinance, canReceive } = useAuth()
+  const { user, isFinance, canReceive, canRecord } = useAuth()
+  const [viewing, setViewing] = useState(null)
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? (canReceive ? 'pending' : '')
   const { data, error, loading, reload } = useApi(`/api/payments${status ? `?status=${status}` : ''}`)
@@ -39,7 +41,7 @@ export default function Payments() {
     <>
       <PageHeader
         title="Payments"
-        subtitle={canReceive ? 'Check each submission against the bKash, Nagad or bank record before verifying it.' : 'Submit your payment details here. The accountant or treasurer verifies them.'}
+        subtitle={canRecord ? 'Record money received by bKash, Nagad or hand cash. Add a photo or screenshot as proof.' : 'Your payments as recorded by the accountant. Pay by bKash, Nagad or hand cash; the accountant records it between the 15th and the 30th.'}
         actions={
           <>
             {isFinance && (
@@ -47,9 +49,11 @@ export default function Payments() {
                 Import past payments
               </button>
             )}
-            <button className="btn-primary" onClick={() => setSubmitting(true)}>
-              {canReceive ? 'Record payment' : 'Submit my payment'}
-            </button>
+            {canRecord && (
+              <button className="btn-primary" onClick={() => setSubmitting(true)}>
+                Record payment
+              </button>
+            )}
           </>
         }
       />
@@ -77,6 +81,11 @@ export default function Payments() {
               <td className="td">{labelOf(METHODS, p.method)}</td>
               <td className="td font-mono text-xs">
                 {p.reference || '—'}
+                {p.receipt_document_id && (
+                  <button className="ml-2 text-brand-600 underline" onClick={() => setViewing(p)}>
+                    photo
+                  </button>
+                )}
                 {p.receipt_url && (
                   <a href={p.receipt_url} target="_blank" rel="noreferrer" className="ml-2 text-brand-600 underline">
                     receipt
@@ -110,8 +119,9 @@ export default function Payments() {
         </Table>
       )}
 
+      {viewing && <ReceiptViewer payment={viewing} onClose={() => setViewing(null)} />}
       {submitting && (
-        <SubmitPayment
+        <RecordPayment
           onClose={() => setSubmitting(false)}
           onSaved={() => {
             setSubmitting(false)
@@ -135,94 +145,21 @@ export default function Payments() {
   )
 }
 
-export function SubmitPayment({ onClose, onSaved, preset = {} }) {
-  const { user, canReceive: isFinance } = useAuth()
-  const members = useApi(isFinance ? '/api/members' : null)
-  const [method, setMethod] = useState('bkash')
+function ReceiptViewer({ payment, onClose }) {
+  const [src, setSrc] = useState(null)
   const [error, setError] = useState(null)
-  const [dupeOf, setDupeOf] = useState(null)
-
-  async function onSubmit(e) {
-    e.preventDefault()
-    const f = Object.fromEntries(new FormData(e.currentTarget))
-    const body = {
-      amount: f.amount,
-      paid_on: f.paid_on,
-      method,
-      reference: f.reference || null,
-      receipt_url: f.receipt_url || null,
-      note: f.note || null,
-      confirm_duplicate: Boolean(dupeOf),
-    }
-    if (isFinance) {
-      body.member_id = Number(f.member_id)
-      body.verify_now = f.verify_now === 'on'
-      if (body.verify_now && f.account) body.account = f.account
-    }
-    try {
-      await api.post('/api/payments', body)
-      onSaved()
-    } catch (err) {
-      if (err.status === 409 && err.details?.possible_duplicate_of) setDupeOf(err.details.possible_duplicate_of)
-      setError(err)
-    }
-  }
-
-  const memberOptions = (members.data || []).filter((m) => m.status === 'active').map((m) => [m.id, m.full_name])
-
+  useEffect(() => {
+    let url
+    api
+      .blob(`/api/documents/${payment.receipt_document_id}/download`)
+      .then((b) => setSrc((url = URL.createObjectURL(b))))
+      .catch(setError)
+    return () => url && URL.revokeObjectURL(url)
+  }, [payment.receipt_document_id])
   return (
-    <Modal title={isFinance ? 'Record a payment' : 'Submit my payment'} onClose={onClose}>
+    <Modal title={`Proof: ${payment.member_name}, ${bdt(payment.amount)}`} onClose={onClose}>
       <ErrorBox error={error} />
-      <form onSubmit={onSubmit}>
-        {isFinance && (
-          <Field label="Member">
-            <Select name="member_id" key={memberOptions.length} defaultValue={preset.member_id || user.member_id || ''} options={[['', 'Choose member…'], ...memberOptions]} required />
-          </Field>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount (৳)" hint="Normal month 1,000. May & November 2,000.">
-            <input name="amount" type="number" min="1" step="0.01" className="input" defaultValue={preset.amount ? Number(preset.amount) : 1000} required />
-          </Field>
-          <Field label="Date paid">
-            <input name="paid_on" type="date" max={todayISO()} defaultValue={todayISO()} className="input" required />
-          </Field>
-        </div>
-        <Field label="Method">
-          <Select value={method} onChange={(e) => setMethod(e.target.value)} options={METHODS} />
-        </Field>
-        {method !== 'cash' && (
-          <Field label="Transaction ID / reference" hint="Exactly as shown in the bKash/Nagad/bank message. Used to stop duplicates.">
-            <input name="reference" className="input font-mono" required />
-          </Field>
-        )}
-        <Field label="Receipt link (optional)" hint="A Google Drive or photo link to the receipt or screenshot.">
-          <input name="receipt_url" type="url" className="input" placeholder="https://" />
-        </Field>
-        <Field label="Note (optional)">
-          <input name="note" className="input" placeholder="e.g. includes next month in advance" />
-        </Field>
-        {isFinance && (
-          <div className="mb-3 rounded-lg bg-brand-50 p-3">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="verify_now" defaultChecked={Boolean(preset.member_id)} /> I have checked the money arrived. Verify now.
-            </label>
-            <Field label="Received into (optional)">
-              <Select name="account" defaultValue="" options={[['', 'Same as method'], ...ACCOUNTS]} />
-            </Field>
-          </div>
-        )}
-        {dupeOf && (
-          <p className="mb-3 rounded-lg bg-marigold-50 p-2 text-sm text-marigold-700">
-            Looks like payment #{dupeOf}. Press Submit again only if this really is a second, separate payment.
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn-primary">Submit</button>
-        </div>
-      </form>
+      {src ? <img src={src} alt="Payment proof" className="w-full rounded-lg" /> : !error && <Loading />}
     </Modal>
   )
 }
