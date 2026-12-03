@@ -212,6 +212,126 @@ class AuditLog(db.Model):
     user = db.relationship("User")
 
 
+# ---------------------------------------------------------------- Phase 5
+
+PROPOSAL_KINDS = ("investment", "general")
+VOTE_CHOICES = ("yes", "no", "abstain")
+POLICIES = ("equal", "contribution", "reinvest", "custom")
+INV_KINDS = ("capital_invested", "capital_returned", "profit_received", "profit_distributed",
+             "business_income", "business_expense", "loss")
+
+
+class Proposal(db.Model):
+    __tablename__ = "proposals"
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(12), nullable=False, default="investment")
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    business_name = db.Column(db.String(200))
+    amount_requested = db.Column(MONEY)
+    distribution_policy = db.Column(db.String(12))  # for investment proposals
+    policy_notes = db.Column(db.Text)
+    document_url = db.Column(db.String(500))
+    threshold_pct = db.Column(db.Integer, nullable=False, default=50)
+    voting_deadline = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(12), nullable=False, default="open")  # open|approved|rejected|withdrawn
+    eligible_count = db.Column(db.Integer)  # snapshot when decided
+    decided_at = db.Column(db.DateTime(timezone=True))
+    proposed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    proposed_by = db.relationship("User")
+    votes = db.relationship("Vote", back_populates="proposal", cascade="all, delete-orphan")
+
+    __table_args__ = (
+        CheckConstraint("threshold_pct BETWEEN 1 AND 99", name="ck_proposal_threshold"),
+    )
+
+
+class Vote(db.Model):
+    __tablename__ = "votes"
+    id = db.Column(db.Integer, primary_key=True)
+    proposal_id = db.Column(db.Integer, db.ForeignKey("proposals.id"), nullable=False, index=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("members.id"), nullable=False)
+    choice = db.Column(db.String(8), nullable=False)
+    comment = db.Column(db.String(500))
+    voted_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    proposal = db.relationship("Proposal", back_populates="votes")
+    member = db.relationship("Member")
+
+    __table_args__ = (UniqueConstraint("proposal_id", "member_id", name="uq_vote_once"),)
+
+
+class Investment(db.Model):
+    __tablename__ = "investments"
+    id = db.Column(db.Integer, primary_key=True)
+    proposal_id = db.Column(db.Integer, db.ForeignKey("proposals.id"), unique=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    partners = db.Column(db.Text)  # other owners / operating partners
+    group_ownership_pct = db.Column(db.Numeric(5, 2))
+    agreement_url = db.Column(db.String(500))
+    start_date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(10), nullable=False, default="active")  # active|closed
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    proposal = db.relationship("Proposal")
+    policies = db.relationship("InvestmentPolicy", back_populates="investment",
+                               order_by="InvestmentPolicy.id")
+    entries = db.relationship("InvestmentTransaction", back_populates="investment",
+                              order_by="InvestmentTransaction.txn_date")
+
+
+class InvestmentPolicy(db.Model):
+    """Profit-distribution agreement. Never edited: a change adds a new row (needs an approved proposal)."""
+    __tablename__ = "investment_policies"
+    id = db.Column(db.Integer, primary_key=True)
+    investment_id = db.Column(db.Integer, db.ForeignKey("investments.id"), nullable=False, index=True)
+    policy = db.Column(db.String(12), nullable=False)
+    notes = db.Column(db.Text)
+    effective_from = db.Column(db.Date, nullable=False)
+    proposal_id = db.Column(db.Integer, db.ForeignKey("proposals.id"))
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    investment = db.relationship("Investment", back_populates="policies")
+
+
+class InvestmentTransaction(db.Model):
+    __tablename__ = "investment_transactions"
+    id = db.Column(db.Integer, primary_key=True)
+    investment_id = db.Column(db.Integer, db.ForeignKey("investments.id"), nullable=False, index=True)
+    kind = db.Column(db.String(20), nullable=False)
+    amount = db.Column(MONEY, nullable=False)
+    txn_date = db.Column(db.Date, nullable=False)
+    description = db.Column(db.String(500))
+    document_url = db.Column(db.String(500))
+    transaction_id = db.Column(db.Integer, db.ForeignKey("transactions.id"))  # ledger link for cash movements
+    voided = db.Column(db.Boolean, nullable=False, default=False)
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    investment = db.relationship("Investment", back_populates="entries")
+    shares = db.relationship("DistributionShare", back_populates="entry")
+
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_invtxn_positive"),)
+
+
+class DistributionShare(db.Model):
+    """One member's part of a profit distribution, each with its own ledger entry."""
+    __tablename__ = "distribution_shares"
+    id = db.Column(db.Integer, primary_key=True)
+    entry_id = db.Column(db.Integer, db.ForeignKey("investment_transactions.id"), nullable=False, index=True)
+    member_id = db.Column(db.Integer, db.ForeignKey("members.id"), nullable=False)
+    amount = db.Column(MONEY, nullable=False)
+    transaction_id = db.Column(db.Integer, db.ForeignKey("transactions.id"), nullable=False)
+
+    entry = db.relationship("InvestmentTransaction", back_populates="shares")
+    member = db.relationship("Member")
+
+
 Index("ix_txn_type_date", Transaction.txn_type, Transaction.txn_date)
 
 

@@ -15,7 +15,14 @@ All money columns are `NUMERIC(14,2)`. Times are stored with time zone.
 | `expenses` | Group spending | each has a ledger transaction; voided by reversing it |
 | `audit_logs` | Who did what, when, from where | immutable |
 
-Planned (Phase 5–6): `investments`, `investment_transactions`, `investment_policies`, `proposals`, `votes`, `documents`, `meetings`.
+| `proposals` | Group decisions put to a vote | status open → approved / rejected / withdrawn; threshold % of ALL active members |
+| `votes` | One per member per proposal | unique (proposal, member); changeable while open |
+| `investments` | One business, created from an approved proposal | approved amount caps capital invested |
+| `investment_policies` | Profit-sharing agreement history | never edited; a change adds a row linked to an approving vote |
+| `investment_transactions` | Capital, returns, profit, business results | cash kinds link to a ledger row; voided by reversal |
+| `distribution_shares` | Each member's payout from a distribution | one ledger withdrawal per member |
+
+Planned (Phase 6): `documents`, `meetings`.
 
 ## Derived figures
 - **Expected** = sum of dues up to the current month.

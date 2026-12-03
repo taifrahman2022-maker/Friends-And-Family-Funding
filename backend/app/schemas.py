@@ -155,3 +155,83 @@ class RuleSchema(StrictSchema):
 
 class GenerateDuesSchema(StrictSchema):
     through = fields.String(required=True, validate=validate.Regexp(r"^\d{4}-\d{2}$", error="Use YYYY-MM"))
+
+
+# ---------------------------------------------------------------- Phase 5
+from .models import INV_KINDS, POLICIES, PROPOSAL_KINDS, VOTE_CHOICES  # noqa: E402
+
+
+class ProposalCreateSchema(StrictSchema):
+    kind = fields.String(load_default="investment", validate=validate.OneOf(PROPOSAL_KINDS))
+    title = fields.String(required=True, validate=validate.Length(min=5, max=200))
+    description = fields.String(required=True, validate=validate.Length(min=10, max=10000))
+    business_name = fields.String(load_default=None, validate=validate.Length(max=200))
+    amount_requested = Money(load_default=None)
+    distribution_policy = fields.String(load_default=None, validate=validate.OneOf(POLICIES))
+    policy_notes = fields.String(load_default=None, validate=validate.Length(max=5000))
+    document_url = fields.Url(load_default=None, require_tld=False)
+    threshold_pct = fields.Integer(load_default=50, validate=validate.Range(50, 99))
+    voting_deadline = fields.Date(required=True)
+
+    @validates_schema
+    def _investment_fields(self, data, **kwargs):
+        if data["kind"] == "investment":
+            errors = {}
+            if not data.get("business_name"):
+                errors["business_name"] = ["Name the business"]
+            if not data.get("amount_requested"):
+                errors["amount_requested"] = ["How much should the group invest?"]
+            if not data.get("distribution_policy"):
+                errors["distribution_policy"] = ["Choose how profits will be shared"]
+            if data.get("distribution_policy") == "custom" and not data.get("policy_notes"):
+                errors["policy_notes"] = ["Describe the custom profit-sharing agreement"]
+            if errors:
+                raise ValidationError(errors)
+
+
+class VoteSchema(StrictSchema):
+    choice = fields.String(required=True, validate=validate.OneOf(VOTE_CHOICES))
+    comment = fields.String(load_default=None, validate=validate.Length(max=500))
+
+
+class InvestmentCreateSchema(StrictSchema):
+    proposal_id = fields.Integer(required=True)
+    name = fields.String(load_default=None, validate=validate.Length(min=2, max=200))
+    description = fields.String(load_default=None)
+    partners = fields.String(load_default=None, validate=validate.Length(max=5000))
+    group_ownership_pct = fields.Decimal(load_default=None, places=2, validate=validate.Range(Decimal("0.01"), Decimal("100")))
+    agreement_url = fields.Url(load_default=None, require_tld=False)
+    start_date = fields.Date(required=True)
+
+
+class InvestmentUpdateSchema(StrictSchema):
+    description = fields.String(allow_none=True)
+    partners = fields.String(allow_none=True, validate=validate.Length(max=5000))
+    group_ownership_pct = fields.Decimal(allow_none=True, places=2, validate=validate.Range(Decimal("0.01"), Decimal("100")))
+    agreement_url = fields.Url(allow_none=True, require_tld=False)
+    status = fields.String(validate=validate.OneOf(["active", "closed"]))
+
+
+class InvestmentEntrySchema(StrictSchema):
+    kind = fields.String(required=True, validate=validate.OneOf([k for k in INV_KINDS if k != "profit_distributed"]))
+    amount = Money(required=True)
+    txn_date = fields.Date(required=True)
+    account = fields.String(load_default="bank", validate=validate.OneOf(FUND_ACCOUNTS))
+    description = fields.String(load_default=None, validate=validate.Length(max=500))
+    document_url = fields.Url(load_default=None, require_tld=False)
+
+
+class DistributionSchema(StrictSchema):
+    amount = Money(required=True)
+    txn_date = fields.Date(required=True)
+    account = fields.String(load_default="bank", validate=validate.OneOf(FUND_ACCOUNTS))
+    description = fields.String(load_default=None, validate=validate.Length(max=500))
+    # only for the 'custom' policy: [{member_id, amount}]
+    shares = fields.List(fields.Dict(), load_default=None)
+
+
+class PolicyChangeSchema(StrictSchema):
+    policy = fields.String(required=True, validate=validate.OneOf(POLICIES))
+    notes = fields.String(load_default=None, validate=validate.Length(max=5000))
+    effective_from = fields.Date(required=True)
+    proposal_id = fields.Integer(required=True)  # an approved proposal authorising the change

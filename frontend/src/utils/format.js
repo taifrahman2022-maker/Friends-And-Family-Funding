@@ -55,3 +55,10 @@ export function todayISO() {
   const off = d.getTimezoneOffset() * 60000
   return new Date(d.getTime() - off).toISOString().slice(0, 10)
 }
+
+export const POLICIES = [
+  ['equal', 'Equal shares for every active member'],
+  ['contribution', 'In proportion to each member’s contributions'],
+  ['reinvest', 'Reinvest all profits (no payouts)'],
+  ['custom', 'Custom agreement'],
+]

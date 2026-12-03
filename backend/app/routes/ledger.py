@@ -75,6 +75,9 @@ def reverse_entry(txn_id):
         raise ApiError("Transaction not found", 404)
     if txn.txn_type == "contribution":
         raise ApiError("Reverse contributions from the Payments page so member balances stay correct", 409)
+    from ..services.investments import entries_for_transaction
+    if entries_for_transaction(txn.id):
+        raise ApiError("This entry belongs to an investment. Reverse it from the investment's page.", 409)
     created = ledger.reverse(txn, g.user, data["reason"], today())
     expense = Expense.query.filter_by(transaction_id=txn.id).first()
     if expense:

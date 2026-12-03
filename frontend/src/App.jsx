@@ -5,11 +5,15 @@ import AcceptInvite from './pages/AcceptInvite'
 import Admin from './pages/Admin'
 import Dashboard from './pages/Dashboard'
 import Expenses from './pages/Expenses'
+import InvestmentDetail from './pages/InvestmentDetail'
+import Investments from './pages/Investments'
 import Ledger from './pages/Ledger'
 import Login from './pages/Login'
 import MemberDetail from './pages/MemberDetail'
 import Members from './pages/Members'
 import Payments from './pages/Payments'
+import ProposalDetail from './pages/ProposalDetail'
+import Proposals from './pages/Proposals'
 import Reports from './pages/Reports'
 import { useAuth } from './services/auth'
 
@@ -35,6 +39,10 @@ export default function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="ledger" element={<Ledger />} />
+        <Route path="proposals" element={<Proposals />} />
+        <Route path="proposals/:id" element={<ProposalDetail />} />
+        <Route path="investments" element={<Investments />} />
+        <Route path="investments/:id" element={<InvestmentDetail />} />
         <Route path="reports" element={<Reports />} />
         {isFinance && <Route path="admin" element={<Admin />} />}
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -9,6 +9,8 @@ const NAV = [
   { to: '/payments', label: 'Payments' },
   { to: '/expenses', label: 'Expenses' },
   { to: '/ledger', label: 'Ledger' },
+  { to: '/proposals', label: 'Voting' },
+  { to: '/investments', label: 'Investments' },
   { to: '/reports', label: 'Reports' },
   { to: '/admin', label: 'Admin', finance: true },
 ]

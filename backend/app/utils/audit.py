@@ -21,7 +21,9 @@ def _clean(value):
 
 def audit(action: str, entity: str | None = None, entity_id: int | None = None, user_id=None, **details):
     """Add an audit entry to the current session. It is committed with the change it describes."""
-    if user_id is None and has_request_context():
+    if user_id == "system":  # automatic actions, e.g. a vote closing at its deadline
+        user_id = None
+    elif user_id is None and has_request_context():
         user = getattr(g, "user", None)
         user_id = user.id if user else None
     ip = None

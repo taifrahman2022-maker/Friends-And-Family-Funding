@@ -159,3 +159,64 @@ def opposite(direction: str) -> str:
 def transaction_reference(year: int, sequence: int) -> str:
     """Human-readable, unique reference such as TXN-2026-000042."""
     return f"TXN-{year}-{sequence:06d}"
+
+
+# --------------------------------------------------------------------------
+# Voting (Phase 5)
+# --------------------------------------------------------------------------
+
+def vote_outcome(yes: int, no: int, eligible: int, threshold_pct: int = 50, closed: bool = False) -> str:
+    """Decide a proposal.
+
+    A proposal passes when YES votes are MORE than `threshold_pct` percent of ALL eligible
+    members (not just of those who voted), so silence never approves spending.
+    While voting is open the result is 'open' unless it is already mathematically decided.
+    """
+    if eligible <= 0:
+        return "rejected" if closed else "open"
+    passes = lambda y: y * 100 > threshold_pct * eligible  # noqa: E731
+    if passes(yes):
+        return "approved"
+    undecided = eligible - yes - no
+    if not passes(yes + max(undecided, 0)):
+        return "rejected"  # cannot pass even if everyone left votes yes
+    return "rejected" if closed else "open"
+
+
+# --------------------------------------------------------------------------
+# Profit distribution (Phase 5)
+# --------------------------------------------------------------------------
+
+def split_amount(total: Decimal, weights: dict) -> dict:
+    """Split `total` in proportion to `weights`, to the paisa, with shares summing exactly to total.
+
+    Uses the largest-remainder method so no paisa is lost or invented by rounding.
+    """
+    total = money(total)
+    weights = {k: Decimal(str(w)) for k, w in weights.items() if Decimal(str(w)) > 0}
+    if total <= ZERO or not weights:
+        return {}
+    weight_sum = sum(weights.values())
+    paisa = int(total * 100)
+    raw = {k: Decimal(paisa) * w / weight_sum for k, w in weights.items()}
+    base = {k: int(v) for k, v in raw.items()}  # floor (all positive)
+    left = paisa - sum(base.values())
+    for k in sorted(raw, key=lambda k: (raw[k] - base[k], str(k)), reverse=True)[:left]:
+        base[k] += 1
+    return {k: (Decimal(v) / 100).quantize(TWO_PLACES) for k, v in base.items()}
+
+
+def investment_position(invested: Decimal, capital_returned: Decimal, profit_received: Decimal,
+                        distributed: Decimal) -> dict:
+    """Cash view of one investment from the group's side."""
+    invested, capital_returned = money(invested), money(capital_returned)
+    profit_received, distributed = money(profit_received), money(distributed)
+    return {
+        "invested": invested,
+        "capital_returned": capital_returned,
+        "capital_outstanding": money(invested - capital_returned),
+        "profit_received": profit_received,
+        "distributed": distributed,
+        "net_cash": money(capital_returned + profit_received - invested),
+        "undistributed_profit": money(profit_received - distributed),
+    }

@@ -38,8 +38,8 @@ def create_app(config_object=None):
     register_error_handlers(app)
 
     from . import models  # noqa: F401  (register tables)
-    from .routes import admin, auth, ledger, members, payments, reports
-    for module in (auth, members, payments, ledger, reports, admin):
+    from .routes import admin, auth, investments, ledger, members, payments, proposals, reports
+    for module in (auth, members, payments, ledger, reports, admin, proposals, investments):
         app.register_blueprint(module.bp)
 
     @app.get("/api/health")

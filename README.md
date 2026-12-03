@@ -6,7 +6,7 @@ Private web platform for a 10-member group that contributes **৳1,000 a month**
 
 Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL · Chart.js · ReportLab / OpenPyXL · Render.
 
-## What is built (Phases 1–4)
+## What is built (Phases 1–5)
 
 | Area | Status |
 |---|---|
@@ -22,7 +22,10 @@ Stack: React + Vite + Tailwind · Flask + SQLAlchemy + Marshmallow · PostgreSQL
 | Dashboard: available cash, collected vs expected, outstanding, pending, chart | ✅ |
 | Monthly and annual statements, PDF and Excel export | ✅ |
 | Audit trail of every important action | ✅ |
-| Phase 5 Investments, proposals, voting · Phase 6 Documents/Google Drive, meetings, notifications | ⏳ next |
+| Proposals and voting: one vote per active member; passes only with a majority of ALL active members (or a higher threshold) | ✅ |
+| Investments from approved proposals: capital out/in, profit received, business income/expenses, approved-amount limit | ✅ |
+| Profit distribution by the voted policy (equal, by contributions, reinvest, custom), paid to each member through the ledger | ✅ |
+| Phase 6 Documents/Google Drive, meetings and minutes, notifications | ⏳ next |
 
 ### Money rules the code enforces
 - Only **verified** payments count as collected money or reach the ledger.
