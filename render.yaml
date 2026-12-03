@@ -1,15 +1,15 @@
-# Render Blueprint: API (Flask) + website (static React build). The database is on Neon.
+# Render Blueprint: API (Flask) + website (static React build). The database is on Neon (Singapore),
+# so the API runs in Singapore too: every page makes several database calls.
 #
-# Values marked "sync: false" are asked for when you create the Blueprint:
+# Values marked "sync: false" are entered in the Render dashboard (faff-api-sg → Environment):
 #   DATABASE_URL   Neon connection string (Neon dashboard → Connect → pooled connection)
-#   ADMIN_EMAIL / ADMIN_NAME / ADMIN_PASSWORD   the first Super Admin, created on first start.
-#                  Delete ADMIN_PASSWORD from Render after you have logged in once.
-#   FRONTEND_URL / CORS_ORIGINS   the faff-web address, e.g. https://faff-web.onrender.com
-#   VITE_API_URL   the faff-api address, e.g. https://faff-api.onrender.com
+# For a brand-new database also add ADMIN_EMAIL, ADMIN_NAME and ADMIN_PASSWORD once; the first
+# start creates that Super Admin. Delete ADMIN_PASSWORD after logging in.
 services:
   - type: web
-    name: faff-api
+    name: faff-api-sg
     runtime: python
+    region: singapore
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
@@ -24,16 +24,10 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
-      - key: ADMIN_EMAIL
-        sync: false
-      - key: ADMIN_NAME
-        sync: false
-      - key: ADMIN_PASSWORD
-        sync: false
       - key: FRONTEND_URL
-        sync: false
+        value: https://faff-web.onrender.com
       - key: CORS_ORIGINS
-        sync: false
+        value: https://faff-web.onrender.com
       - key: CONTRIBUTION_START
         value: 2025-05-01
       - key: APP_TIMEZONE
@@ -55,4 +49,4 @@ services:
         value: DENY
     envVars:
       - key: VITE_API_URL
-        sync: false
+        value: https://faff-api-sg.onrender.com

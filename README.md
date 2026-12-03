@@ -82,18 +82,14 @@ cd frontend && npm test       # formatting helpers
 ## Deploy (Render + Neon)
 
 1. **Neon:** create a project (region close to Bangladesh, e.g. Singapore). Copy the **pooled** connection string from *Connect*.
-2. **Render:** *New → Blueprint*, pick this repo and branch `main`. Fill in:
-   - `DATABASE_URL`: the Neon connection string
-   - `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (10+ characters): the first Super Admin
-   - `FRONTEND_URL` and `CORS_ORIGINS`: `https://faff-web.onrender.com`
-   - `VITE_API_URL`: `https://faff-api.onrender.com`
-3. When both services are live, check the real addresses Render gave them. If they differ from the ones above, correct the three URL settings and redeploy.
-4. Open the website, log in as the Super Admin, then **delete `ADMIN_PASSWORD`** from faff-api's environment settings.
+2. **Render:** *New → Blueprint*, pick this repo and branch `main`. The website address and API address are already set in `render.yaml` (`faff-web` and `faff-api-sg`, Singapore region).
+3. In **faff-api-sg → Environment**, add `DATABASE_URL` (the Neon string) and, for a new database, `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (10+ characters). Save, which redeploys. If Render gave either service a different address, update `FRONTEND_URL`/`CORS_ORIGINS` and `VITE_API_URL` in `render.yaml`.
+4. Open the website, log in as the Super Admin, then **delete `ADMIN_PASSWORD`** from faff-api-sg's environment settings.
 
 On every start the API runs `flask --app wsgi bootstrap`, which creates the tables, the ledger protection trigger and the default contribution rule. It creates the Super Admin only once. Free Render services sleep when idle, so the first visit after a quiet period takes about a minute.
 
 ## Optional: email notifications
-Notifications always appear in the app. To also send email, add these to faff-api's environment on Render:
+Notifications always appear in the app. To also send email, add these to faff-api-sg's environment on Render:
 `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. For Gmail, use an App Password, not your normal password.
 
 ## Before using it for real money
