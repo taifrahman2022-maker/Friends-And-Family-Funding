@@ -2,6 +2,7 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { useEffect, useState } from 'react'
 import { Bar } from 'react-chartjs-2'
 import { Link, useSearchParams } from 'react-router-dom'
+import MemberCalendar from '../components/MemberCalendar'
 import RecordPayment from '../components/RecordPayment'
 import { Badge, ErrorBox, Loading, Modal, PageHeader, ReasonModal } from '../components/ui'
 import { api } from '../services/api'
@@ -67,7 +68,7 @@ export default function Payments() {
         title="Payment history"
         subtitle={
           canRecord
-            ? 'Every month since the start. Pick a month to see, record or correct its payments.'
+            ? 'Pick a member and a month to receive or correct money. Below, every payment month by month.'
             : 'Every month since the start. Pick a month to see who paid. Payments are recorded by the accountant.'
         }
         actions={
@@ -79,13 +80,14 @@ export default function Payments() {
             )}
             {canRecord && (
               <button className="btn-primary" onClick={() => setModal('record')}>
-                Record payment
+                Receive money
               </button>
             )}
           </>
         }
       />
       <ErrorBox error={error || months.error || history.error} />
+      {list.length > 0 && <MemberCalendar months={list} onChanged={refresh} />}
 
       {months.loading && !months.data ? (
         <Loading />
@@ -106,7 +108,7 @@ export default function Payments() {
               }}
             />
           </div>
-          <p className="mt-2 text-center text-[13px] text-ink-faint">Tap a month's bar to open its payments.</p>
+          <p className="mt-2 text-center text-[13px] text-ink-faint">All members. Tap a month's bar to list its payments below.</p>
         </div>
       )}
 
@@ -146,7 +148,7 @@ export default function Payments() {
                 No payments recorded in {monthLabel(month)}.{' '}
                 {canRecord && (
                   <button className="text-brand-600 underline" onClick={() => setModal('record')}>
-                    Record one
+                    Receive money
                   </button>
                 )}
               </li>

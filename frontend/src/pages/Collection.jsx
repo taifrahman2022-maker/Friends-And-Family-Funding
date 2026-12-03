@@ -115,7 +115,7 @@ export function CollectionBoard({ compact = false }) {
             </dl>
             {data.can_record && Number(r.total_outstanding) > 0 && (
               <button className="btn-primary mt-1" onClick={() => setRecording(r)}>
-                Record payment
+                Receive money
               </button>
             )}
           </li>
@@ -129,6 +129,7 @@ export function CollectionBoard({ compact = false }) {
             member_id: recording.member_id,
             member_name: recording.member,
             amount: Number(recording.remaining) > 0 ? recording.remaining : recording.total_outstanding,
+            for_period: Number(recording.remaining) > 0 ? data.month : undefined,
           }}
           onClose={() => setRecording(null)}
           onSaved={() => {

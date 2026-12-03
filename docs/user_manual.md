@@ -8,7 +8,8 @@
 
 ## Accountant
 - Your Dashboard opens on this month's list. It starts fresh on the 1st of every month.
-- From the 15th to the 30th, tap **Record payment** on a member's card. Choose **bKash**, **Nagad** or **Hand cash**, check the amount, add the transaction ID or tap **Take photo** / **Add screenshot**, then **Save**.
+- From the 15th to the 30th, tap **Receive money** on a member's card. Choose **bKash**, **Nagad** or **Hand cash**, check the amount and date, and tap **Receive**.
+- For past months: **Payment history → Member by month**. Choose the member, tap the month in the calendar, then **Receive** (the amount still due is filled in). The money counts for that month.
 - Outside those dates the button is disabled and shows when the next window opens.
 - **Payment history** shows every month as a bar chart. Tap a bar (or choose the month) to see its payments. Use **Edit** to correct the member, amount, date, method, transaction ID or photo of any past payment, and **Delete** for an entry made by mistake. Corrections never erase anything: the ledger keeps the original and the correction, and the payment shows "edited".
 
