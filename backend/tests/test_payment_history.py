@@ -95,3 +95,26 @@ def test_monthly_history_for_everyone(client, acc, as_one, member_ids):
     assert h["payments"][0]["has_receipt"] and h["payments"][0]["receipt_document_id"] is None  # not their photo
     h2 = client.get("/api/payments/history?month=2026-05", headers=acc).get_json()
     assert h2["payments"][0]["receipt_document_id"] is not None
+
+
+def test_receive_money_for_a_chosen_month(client, acc, as_one, member_ids):
+    one = member_ids["one@faff.test"]
+    # Jan-Jun are all unpaid; recording "for April" fills April, not January
+    p = record(client, acc, one, amount="1000", paid_on="2026-06-15", for_period="2026-04")
+    assert p["for_period"] == "2026-04"
+    assert [a["period"] for a in p["allocations"]] == ["2026-04"]
+
+    mm = client.get(f"/api/payments/member-month?member_id={one}&month=2026-04", headers=as_one).get_json()
+    assert mm["status"] == "paid" and mm["paid"] == "1000.00" and mm["remaining"] == "0.00"
+    assert [x["id"] for x in mm["payments"]] == [p["id"]] and mm["payments"][0]["for_this_month"] == "1000.00"
+    jan = client.get(f"/api/payments/member-month?member_id={one}&month=2026-01", headers=as_one).get_json()
+    assert jan["status"] == "unpaid" and jan["payments"] == []
+
+    # more than the month needs: the rest goes to the oldest unpaid month
+    q = record(client, acc, one, amount="2500", paid_on="2026-06-15", for_period="2026-05", confirm_duplicate=True)
+    assert [a["period"] for a in q["allocations"]] == ["2026-05", "2026-01"]
+
+    # moving a payment to another month re-spreads the same money
+    r = client.patch(f"/api/payments/{p['id']}", json={"for_period": "2026-02"}, headers=acc)
+    assert r.status_code == 200 and [a["period"] for a in r.get_json()["allocations"]] == ["2026-02"]
+    assert client.get("/api/transactions", headers=acc).get_json()["balances"]["total"] == "3500.00"

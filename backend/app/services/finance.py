@@ -104,9 +104,10 @@ class AllocationResult:
     leftover: Decimal = ZERO  # unallocated credit (paid in advance)
 
 
-def allocate(amount: Decimal, open_dues: Sequence[OpenDue]) -> AllocationResult:
+def allocate(amount: Decimal, open_dues: Sequence[OpenDue], prefer_period: date | None = None) -> AllocationResult:
     """Spread a payment over open dues, oldest month first.
 
+    If the payment was recorded for a particular month (`prefer_period`), that month is filled first.
     Whatever is left after all open dues are covered stays as member credit
     and is applied automatically when later months' dues are generated.
     """
@@ -114,7 +115,8 @@ def allocate(amount: Decimal, open_dues: Sequence[OpenDue]) -> AllocationResult:
     if remaining < ZERO:
         raise ValueError("Cannot allocate a negative amount")
     result = AllocationResult()
-    for due in sorted(open_dues, key=lambda d: (d.period, d.due_id)):
+    order = sorted(open_dues, key=lambda d: (d.period != prefer_period, d.period, d.due_id))
+    for due in order:
         if remaining <= ZERO:
             break
         if due.outstanding <= ZERO:

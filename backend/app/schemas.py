@@ -86,6 +86,7 @@ class PaymentCreateSchema(StrictSchema):
     receipt_url = fields.Url(load_default=None, require_tld=False)
     note = fields.String(load_default=None, validate=validate.Length(max=1000))
     confirm_duplicate = fields.Boolean(load_default=False)
+    for_period = fields.String(load_default=None, validate=validate.Regexp(r"^\d{4}-\d{2}$", error="Use YYYY-MM"))
     verify_now = fields.Boolean(load_default=True)  # recorded by the accountant = money received
     account = fields.String(load_default=None, validate=validate.OneOf(FUND_ACCOUNTS))
 
@@ -294,6 +295,7 @@ class PaymentEditSchema(Schema):
     reference = fields.String(allow_none=True, validate=validate.Length(max=100))
     note = fields.String(allow_none=True, validate=validate.Length(max=1000))
     reason = fields.String(load_default=None, validate=validate.Length(max=300))
+    for_period = fields.String(allow_none=True, validate=validate.Regexp(r"^\d{4}-\d{2}$", error="Use YYYY-MM"))
 
     class Meta:
         unknown = "exclude"

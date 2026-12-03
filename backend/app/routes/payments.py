@@ -16,7 +16,7 @@ from ..services.finance import money
 from ..services.notify import notify
 from ..utils.audit import audit
 from ..utils.auth import FINANCE_ROLES, RECEIVE_ROLES, can_receive, login_required, require_collection_window
-from ..utils.dates import current_month, today
+from ..utils.dates import current_month, parse_month, today
 from ..utils.errors import ApiError
 
 bp = Blueprint("payments", __name__, url_prefix="/api/payments")
@@ -117,15 +117,13 @@ def submit_payment():
     if data["paid_on"] > today():
         raise ApiError("Payment date cannot be in the future", 422, {"paid_on": ["Future date"]})
     photo = request.files.get("receipt") if is_form else None
-    if data["method"] != "cash" and not data.get("reference") and photo is None:
-        raise ApiError("Add the bKash/Nagad transaction ID or a screenshot of the payment", 422,
-                       {"reference": ["Transaction ID or screenshot needed"]})
+    for_period = parse_month(data["for_period"]) if data.get("for_period") else None
     _duplicate_check(data, member_id)
 
     p = PaymentSubmission(
         member_id=member_id, amount=money(data["amount"]), paid_on=data["paid_on"], method=data["method"],
         reference=data.get("reference"), receipt_url=data.get("receipt_url"), note=data.get("note"),
-        submitted_by_id=g.user.id,
+        submitted_by_id=g.user.id, for_period=for_period,
     )
     db.session.add(p)
     db.session.flush()
@@ -226,9 +224,11 @@ def edit_payment(payment_id):
     data = PaymentEditSchema().load(raw)
     photo = request.files.get("receipt") if is_form else None
     before = {"member_id": p.member_id, "amount": p.amount, "paid_on": p.paid_on, "method": p.method,
-              "reference": p.reference, "note": p.note}
+              "reference": p.reference, "note": p.note, "for_period": p.for_period}
 
-    new = {k: data[k] for k in ("member_id", "amount", "paid_on", "method", "reference", "note") if k in data}
+    new = {k: data[k] for k in ("member_id", "amount", "paid_on", "method", "reference", "note", "for_period") if k in data}
+    if "for_period" in new:
+        new["for_period"] = parse_month(new["for_period"]) if new["for_period"] else None
     if "reference" in new:
         new["reference"] = (new["reference"] or "").strip() or None
     if "amount" in new:
@@ -248,8 +248,6 @@ def edit_payment(payment_id):
             db.func.lower(PaymentSubmission.reference) == after["reference"].lower()).first()
         if clash:
             raise ApiError(f"This {after['method']} transaction ID is already used by payment #{clash.id}", 409)
-    if after["method"] != "cash" and not after["reference"] and photo is None and not p.receipt_document_id:
-        raise ApiError("Add the bKash/Nagad transaction ID or a screenshot", 422)
 
     changed = {k: [before[k], after[k]] for k in before if before[k] != after[k]}
     if not changed and photo is None:
@@ -271,6 +269,8 @@ def edit_payment(payment_id):
     else:
         for k, v in new.items():
             setattr(p, k, v)
+        if p.status == "verified" and "for_period" in changed:  # same money, different month: re-spread it
+            PaymentAllocation.query.filter_by(submission_id=p.id).delete()
     if photo is not None:
         from .documents import IMAGE_EXTS, read_upload, store_upload
         blob, ext, digest = read_upload(photo, IMAGE_EXTS)
@@ -327,6 +327,52 @@ def months_summary():
                     "payments": counts.get(key, 0)})
     db.session.commit()
     return jsonify(out)
+
+
+@bp.get("/member-month")
+@login_required()
+def member_month():
+    """One member, one month: what was due, what has been paid towards it, and the payments involved."""
+    from ..models import ContributionDue
+    try:
+        month = parse_month(request.args["month"])
+        member = db.session.get(Member, int(request.args["member_id"]))
+    except (KeyError, ValueError, IndexError, TypeError):
+        raise ApiError("Give member_id and month=YYYY-MM")
+    if member is None:
+        raise ApiError("Member not found", 404)
+    this_month = current_month()
+    generate_dues(max(month, this_month), [member.id])
+    db.session.commit()
+    due = ContributionDue.query.filter_by(member_id=member.id, period=month).first()
+    covering = []
+    paid = money(0)
+    if due is not None:
+        for a in PaymentAllocation.query.filter_by(due_id=due.id).all():
+            paid += money(a.amount)
+            covering.append(a.submission_id)
+    from ..services.finance import due_status
+    status = "not due" if due is None else due_status(due.amount_due, paid)
+    if due is not None and month > this_month and status == "unpaid":
+        status = "upcoming"
+    payments = (PaymentSubmission.query
+                .filter(PaymentSubmission.member_id == member.id,
+                        db.or_(PaymentSubmission.id.in_(covering or [0]), PaymentSubmission.for_period == month),
+                        PaymentSubmission.status.in_(["verified", "pending"]))
+                .order_by(PaymentSubmission.paid_on, PaymentSubmission.id).all())
+    out = []
+    for p in payments:
+        d = payment_dict(p)
+        if not (can_receive(g.user) or p.member_id == g.user.member_id):
+            d["receipt_document_id"] = None
+        d["for_this_month"] = money(sum((money(a.amount) for a in p.allocations if due and a.due_id == due.id), money(0)))
+        out.append(d)
+    return jsonify({
+        "member_id": member.id, "member": member.full_name, "month": month.strftime("%Y-%m"),
+        "due": money(due.amount_due) if due else money(0), "kind": due.kind if due else None,
+        "paid": paid, "remaining": money((due.amount_due if due else 0)) - paid, "status": status,
+        "payments": out,
+    })
 
 
 @bp.get("/history")

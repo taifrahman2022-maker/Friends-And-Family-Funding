@@ -112,6 +112,7 @@ class PaymentSubmission(db.Model):
     member_id = db.Column(db.Integer, db.ForeignKey("members.id"), nullable=False, index=True)
     amount = db.Column(MONEY, nullable=False)
     paid_on = db.Column(db.Date, nullable=False)
+    for_period = db.Column(db.Date)  # the month this payment is for, when the accountant picked one
     method = db.Column(db.String(20), nullable=False)
     reference = db.Column(db.String(100))  # bKash/Nagad TrxID, bank reference
     receipt_url = db.Column(db.String(500))

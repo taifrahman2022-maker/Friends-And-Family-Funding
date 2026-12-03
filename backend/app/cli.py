@@ -51,6 +51,7 @@ def migrate_schema():
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_documents_folder ON documents (folder)"))
         conn.execute(text("ALTER TABLE document_files ADD COLUMN IF NOT EXISTS thumb BYTEA"))
         conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ"))
+        conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS for_period DATE"))
         conn.execute(text("ALTER TABLE payment_submissions ADD COLUMN IF NOT EXISTS edited_by_id INTEGER REFERENCES users(id)"))
 
 

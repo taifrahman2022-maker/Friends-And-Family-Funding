@@ -76,11 +76,13 @@ def reallocate_member(member_id: int) -> None:
         .group_by(PaymentAllocation.submission_id)
         .all()
     )
+    # payments recorded for a particular month go first, so that month is filled before older gaps
+    payments.sort(key=lambda p: (p.for_period is None, p.paid_on, p.id))
     for p in payments:
         leftover = money(p.amount) - money(used.get(p.id) or 0)
         if leftover <= ZERO:
             continue
-        result = allocate(leftover, open_dues)
+        result = allocate(leftover, open_dues, prefer_period=p.for_period)
         for due_id, amount in result.allocations:
             db.session.add(PaymentAllocation(submission_id=p.id, due_id=due_id, amount=amount))
             for od in open_dues:

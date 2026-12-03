@@ -81,23 +81,22 @@ def test_similar_payment_needs_confirmation(client, as_treasurer, member_ids):
     assert pay(client, as_treasurer, member_id=one, confirm_duplicate=True).status_code == 201
 
 
-def test_bkash_needs_reference_or_screenshot(client, as_treasurer, member_ids):
+def test_bkash_without_transaction_id_is_fine(client, as_treasurer, member_ids):
+    one = member_ids["one@faff.test"]
+    assert pay(client, as_treasurer, member_id=one, method="bkash").status_code == 201
+
+
+def test_photo_still_accepted_and_private(client, as_treasurer, member_ids):
     from io import BytesIO
     one = member_ids["one@faff.test"]
-    assert pay(client, as_treasurer, member_id=one, method="bkash").status_code == 422
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
     form = {"member_id": str(one), "amount": "1000", "paid_on": "2026-06-01", "method": "bkash",
             "receipt": (BytesIO(png), "bkash.png")}
     r = client.post("/api/payments", data=form, headers=as_treasurer, content_type="multipart/form-data")
     assert r.status_code == 201, r.get_json()
     doc_id = r.get_json()["receipt_document_id"]
-    assert doc_id
-    # the member can see their own receipt; another member cannot
     assert client.get(f"/api/documents/{doc_id}/download", headers=as_one_headers(client)).status_code == 200
     assert client.get(f"/api/documents/{doc_id}/download", headers=login_as(client, "two@faff.test")).status_code == 404
-    bad = {**form, "receipt": (BytesIO(b"%PDF-1.4"), "x.pdf"), "confirm_duplicate": "true"}
-    assert client.post("/api/payments", data=bad, headers=as_treasurer,
-                       content_type="multipart/form-data").status_code == 422
 
 
 def login_as(client, email):

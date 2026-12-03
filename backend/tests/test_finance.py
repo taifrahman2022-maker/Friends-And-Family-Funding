@@ -113,3 +113,10 @@ def test_collection_window():
     assert not w["open"] and w["next_open"] == date(2027, 1, 15)
     w = collection_window(date(2027, 2, 28))  # short month: window ends on the 28th
     assert w["open"] and w["end"] == date(2027, 2, 28) and w["days_left"] == 1
+
+
+def test_payment_for_a_chosen_month_fills_that_month_first():
+    dues = [OpenDue(1, date(2025, 5, 1), Decimal("2000")), OpenDue(2, date(2025, 6, 1), Decimal("1000")),
+            OpenDue(3, date(2025, 7, 1), Decimal("1000"))]
+    res = allocate(Decimal("1500"), dues, prefer_period=date(2025, 6, 1))
+    assert res.allocations == [(2, Decimal("1000.00")), (1, Decimal("500.00"))]
