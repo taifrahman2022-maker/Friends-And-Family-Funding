@@ -131,6 +131,19 @@ function DriveFolder({ canEdit }) {
     }
   }
 
+  async function remove() {
+    if (!window.confirm('Remove the Drive folder link? Members will no longer see the button. The folder itself stays in Google Drive.')) return
+    try {
+      await api.put('/api/settings', { drive_folder_url: '' })
+      setEditing(false)
+      setError(null)
+      reload()
+      window.dispatchEvent(new Event('faff:settings'))
+    } catch (err) {
+      setError(err)
+    }
+  }
+
   if (!url && !canEdit) return null
   return (
     <section className="mb-6 rounded-2xl bg-brand-800 p-5 text-white" style={{ backgroundImage: 'var(--stitch-bg)' }}>
@@ -156,15 +169,21 @@ function DriveFolder({ canEdit }) {
           <div>
             <h2 className="text-lg font-bold text-white">Group documents folder</h2>
             <p className="mt-1 text-sm text-brand-100">Agreements, receipts, statements and minutes, kept together in Google Drive.</p>
+            {error && <p className="mt-2 rounded bg-flag-50 px-2 py-1 text-sm text-flag-700">{error.message}</p>}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <a href={url} target="_blank" rel="noreferrer" className="btn-gold">
               Open Google Drive folder ↗
             </a>
             {canEdit && (
-              <button className="btn-secondary" onClick={() => setEditing(true)}>
-                Change link
-              </button>
+              <>
+                <button className="btn-secondary" onClick={() => setEditing(true)}>
+                  Change link
+                </button>
+                <button className="btn-secondary border-flag-500/40 text-flag-700 hover:border-flag-500 hover:bg-flag-50" onClick={remove}>
+                  Remove link
+                </button>
+              </>
             )}
           </div>
         </div>
