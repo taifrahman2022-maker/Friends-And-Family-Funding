@@ -1,5 +1,10 @@
 # Friends And Family Funding (FAFF)
 
+**Live website:** https://faff-web.onrender.com
+
+**API:** https://faff-api-sg.onrender.com
+
+
 A website to manage financial calculation and investment of funding.
 
 Private web platform for a 10-member group that contributes **৳1,000 a month**, rising to **৳2,000 in June and November** (the booster replaces the normal payment). That is ৳14,000 per member and ৳140,000 for the group each year.
