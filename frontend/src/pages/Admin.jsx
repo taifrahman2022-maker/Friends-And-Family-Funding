@@ -5,6 +5,7 @@ import { api, download } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, ROLE_LABELS } from '../utils/format'
+import { t } from '../i18n/index'
 
 export default function Admin() {
   const { isAdmin } = useAuth()
@@ -39,10 +40,9 @@ function Dues() {
   }
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Monthly dues</h2>
+      <h2 className="mb-2 font-semibold">{t("Monthly dues")}</h2>
       <p className="mb-3 text-sm text-ink-soft">
-        Dues up to the current month are created automatically. Generate ahead if you want members to see the rest of the year;
-        advance payments are applied to new months automatically.
+        {t("Dues up to the current month are created automatically. Generate ahead if you want members to see the rest of the year; advance payments are applied to new months automatically.")}
       </p>
       <ErrorBox error={error} />
       {msg && <p className="mb-3 text-sm text-brand-600">{msg}</p>}
@@ -50,7 +50,7 @@ function Dues() {
         <Field label="Generate through">
           <input name="through" type="month" className="input" defaultValue={`${new Date().getFullYear()}-12`} required />
         </Field>
-        <button className="btn-primary mb-3">Generate</button>
+        <button className="btn-primary mb-3">{t("Generate")}</button>
       </form>
     </section>
   )
@@ -79,7 +79,7 @@ function Rules({ canEdit }) {
   }
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Contribution rules</h2>
+      <h2 className="mb-2 font-semibold">{t("Contribution rules")}</h2>
       <ErrorBox error={error} />
       <Table head={['From', 'Normal month', 'Booster', 'Booster months', 'Notes']}>
         {(data || []).map((r) => (
@@ -94,7 +94,7 @@ function Rules({ canEdit }) {
       </Table>
       {canEdit && (
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm text-brand-600">Add a new rule (applies from a future month)</summary>
+          <summary className="cursor-pointer text-sm text-brand-600">{t("Add a new rule (applies from a future month)")}</summary>
           <ErrorBox error={formError} />
           <form onSubmit={onSubmit} className="mt-3 grid gap-x-3 sm:grid-cols-4">
             <Field label="Starts">
@@ -114,7 +114,7 @@ function Rules({ canEdit }) {
                 <input name="notes" className="input" />
               </Field>
             </div>
-            <button className="btn-primary self-center">Save rule</button>
+            <button className="btn-primary self-center">{t("Save rule")}</button>
           </form>
         </details>
       )}
@@ -144,10 +144,9 @@ function Users() {
   }
   return (
     <section>
-      <h2 className="mb-1 font-semibold">Login accounts and roles</h2>
+      <h2 className="mb-1 font-semibold">{t("Login accounts and roles")}</h2>
       <p className="mb-3 text-sm text-ink-soft">
-        Admins control everything except Super Admin accounts, and only the Super Admin can appoint them. The single Accountant can record and
-        verify money received from the 15th to the 30th of each month.
+        {t("Admins control everything except Super Admin accounts, and only the Super Admin can appoint them. The single Accountant can record and verify money received from the 15th to the 30th of each month.")}
       </p>
       <ErrorBox error={error || actionError} />
       <Table head={['Email', 'Member', 'Role', 'Status', 'Last login', '']}>
@@ -162,17 +161,17 @@ function Users() {
                 <Select value={u.role} onChange={(e) => update(u, { role: e.target.value })} options={assignableRoles(me.role)} />
               )}
             </td>
-            <td className="td">{u.is_active ? 'Active' : 'Disabled'}</td>
-            <td className="td">{u.last_login_at ? dateLabel(u.last_login_at) : 'Never'}</td>
+            <td className="td">{u.is_active ? t("Active") : t("Disabled")}</td>
+            <td className="td">{u.last_login_at ? dateLabel(u.last_login_at) : t("Never")}</td>
             <td className="td space-x-1 text-right">
               {u.id !== me.id && (me.role === 'super_admin' || !['super_admin', 'admin'].includes(u.role)) && (
                 <button className="btn-secondary px-2 py-1" onClick={() => update(u, { is_active: !u.is_active })}>
-                  {u.is_active ? 'Disable' : 'Enable'}
+                  {u.is_active ? t("Disable") : t("Enable")}
                 </button>
               )}
               {u.id !== me.id && (me.role === 'super_admin' || !['super_admin', 'admin'].includes(u.role)) && (
                 <button className="btn-secondary px-2 py-1" onClick={() => setChanging(u)}>
-                  Change password
+                  {t("Change password")}
                 </button>
               )}
             </td>
@@ -188,13 +187,13 @@ function AuditTrail() {
   const { data, error } = useApi('/api/admin/audit-logs?limit=200')
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Audit trail (latest 200)</h2>
+      <h2 className="mb-2 font-semibold">{t("Audit trail (latest 200)")}</h2>
       <ErrorBox error={error} />
       <Table head={['When', 'Who', 'Action', 'Record', 'Details']}>
         {(data || []).map((a) => (
           <tr key={a.id}>
             <td className="td">{new Date(a.created_at).toLocaleString('en-GB')}</td>
-            <td className="td">{a.user || 'system'}</td>
+            <td className="td">{a.user || t("system")}</td>
             <td className="td">{a.action.replace(/_/g, ' ')}</td>
             <td className="td">{a.entity ? `${a.entity} #${a.entity_id}` : '—'}</td>
             <td className="td max-w-md truncate font-mono text-xs" title={JSON.stringify(a.details)}>
@@ -222,16 +221,16 @@ function Reminders() {
   }
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Reminders</h2>
-      <p className="mb-3 text-sm text-ink-soft">Members see these under Notifications.</p>
+      <h2 className="mb-2 font-semibold">{t("Reminders")}</h2>
+      <p className="mb-3 text-sm text-ink-soft">{t("Members see these under Notifications.")}</p>
       <ErrorBox error={error} />
       {msg && <p className="mb-3 text-sm text-brand-600">{msg}</p>}
       <div className="flex flex-wrap gap-2">
         <button className="btn-secondary" onClick={() => send('dues')}>
-          Remind members with outstanding dues
+          {t("Remind members with outstanding dues")}
         </button>
         <button className="btn-secondary" onClick={() => send('booster')}>
-          Send booster-month reminder to everyone
+          {t("Send booster-month reminder to everyone")}
         </button>
       </div>
     </section>
@@ -254,15 +253,13 @@ function Backup() {
   }
   return (
     <section>
-      <h2 className="mb-2 font-semibold">Backup</h2>
+      <h2 className="mb-2 font-semibold">{t("Backup")}</h2>
       <p className="mb-3 text-sm text-ink-soft">
-        Download every record (members, dues, payments, ledger, investments, votes, meetings, audit log) as one Excel file.
-        Do this once a month and keep it somewhere private, e.g. a personal Google Drive folder. Passwords are never included;
-        uploaded files are downloaded from the Documents page.
+        {t("Download every record (members, dues, payments, ledger, investments, votes, meetings, audit log) as one Excel file. Do this once a month and keep it somewhere private, e.g. a personal Google Drive folder. Passwords are never included; uploaded files are downloaded from the Documents page.")}
       </p>
       <ErrorBox error={error} />
       <button className="btn-secondary" onClick={get} disabled={busy}>
-        {busy ? 'Preparing…' : 'Download full backup (.xlsx)'}
+        {busy ? t("Preparing…") : t("Download full backup (.xlsx)")}
       </button>
     </section>
   )

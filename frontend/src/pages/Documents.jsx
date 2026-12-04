@@ -7,6 +7,7 @@ import { api, apiUrl, download } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { dateLabel, DOC_CATEGORIES, fileSize } from '../utils/format'
+import { t } from '../i18n/index'
 
 const ext = (d) => (d.filename || d.url || '').split('.').pop().toLowerCase().slice(0, 4)
 
@@ -90,14 +91,14 @@ export default function Documents() {
           <>
             {isFinance && (
               <button className="btn-secondary" onClick={() => setModal('newFolder')}>
-                New folder
+                {t("New folder")}
               </button>
             )}
             <button className="btn-secondary" onClick={() => setModal('link')}>
-              Add link
+              {t("Add link")}
             </button>
             <button className="btn-primary" onClick={() => setModal('upload')}>
-              Upload {folder ? `to ${folder.split('/').pop()}` : 'files or folder'}
+              {t("Upload")}{' '} {folder ? `to ${folder.split('/').pop()}` : t("files or folder")}
             </button>
           </>
         }
@@ -108,7 +109,7 @@ export default function Documents() {
         <p className="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-[15px] text-brand-800 ring-1 ring-inset ring-brand-100">
           {notice}{' '}
           <button className="ml-2 text-sm underline" onClick={() => setNotice(null)}>
-            OK
+            {t("OK")}
           </button>
         </p>
       )}
@@ -140,12 +141,12 @@ export default function Documents() {
                 )
               }
             >
-              + Create a folder for each member
+              {t("+ Create a folder for each member")}
             </button>
           )}
           {folders.data && (
             <p className="mt-3 hidden text-[13px] text-ink-faint lg:block">
-              Uploads use {fileSize(folders.data.storage_used_bytes) || '0 KB'}. Up to {folders.data.max_upload_mb} MB per file.
+              {t("Uploads use")}{' '} {fileSize(folders.data.storage_used_bytes) || t("0 KB")}{t(". Up to")}{' '} {folders.data.max_upload_mb} {t("MB per file.")}
             </p>
           )}
         </aside>
@@ -155,7 +156,7 @@ export default function Documents() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <nav className="flex flex-wrap items-center gap-1 text-[15px]" aria-label="Folder path">
               <button className={folder ? 'text-brand-600 hover:underline' : 'font-semibold'} onClick={() => setFolder('')}>
-                All folders
+                {t("All folders")}
               </button>
               {crumbs.map(([path, name]) => (
                 <span key={path} className="flex items-center gap-1">
@@ -169,7 +170,7 @@ export default function Documents() {
             <div className="flex flex-wrap gap-2">
               {isAdmin && items.length > 0 && (
                 <button className="btn-secondary px-2.5 py-1 text-sm" onClick={() => setSelecting(!selecting)}>
-                  {selecting ? 'Cancel' : 'Select'}
+                  {selecting ? t("Cancel") : t("Select")}
                 </button>
               )}
               {isAdmin && selecting && selected.size > 0 && (
@@ -180,7 +181,7 @@ export default function Documents() {
                     act(() => api.post('/api/documents/delete', { ids: [...selected] }), (r) => `Deleted ${r.deleted} file${r.deleted === 1 ? '' : 's'}.${r.kept ? ` ${r.kept} payment receipt(s) were kept.` : ''}`)
                   }
                 >
-                  Delete {selected.size}
+                  {t("Delete")}{' '} {selected.size}
                 </button>
               )}
               {isAdmin && folder && current && (
@@ -197,7 +198,7 @@ export default function Documents() {
                     )
                   }
                 >
-                  Delete folder
+                  {t("Delete folder")}
                 </button>
               )}
             </div>
@@ -212,7 +213,7 @@ export default function Documents() {
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-brand-800">{f.folder.split('/').pop()}</span>
                       <span className="text-[13px] text-ink-faint">
-                        {f.total} file{f.total === 1 ? '' : 's'}
+                        {f.total} {t("file")}{f.total === 1 ? '' : 's'}
                       </span>
                     </span>
                   </button>
@@ -226,18 +227,18 @@ export default function Documents() {
           ) : items.length === 0 ? (
             children.length === 0 && (
               <div className="rounded-xl border-2 border-dashed border-brand-200 bg-white/60 p-8 text-center">
-                <p className="text-[17px] font-semibold text-brand-800">{folder ? 'This folder is empty' : 'No documents yet'}</p>
+                <p className="text-[17px] font-semibold text-brand-800">{folder ? t("This folder is empty") : t("No documents yet")}</p>
                 <p className="mt-1 text-[15px] text-ink-soft">
-                  {isFinance && !folder ? 'Start by creating a folder for each member, then upload into them.' : 'Upload photos, PDFs or a whole Google Drive folder.'}
+                  {isFinance && !folder ? t("Start by creating a folder for each member, then upload into them.") : t("Upload photos, PDFs or a whole Google Drive folder.")}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {isFinance && !folder && (
                     <button className="btn-secondary" onClick={() => act(() => api.post('/api/documents/folders/members'), (r) => `Created ${r.created.length} member folders.`)}>
-                      Create member folders
+                      {t("Create member folders")}
                     </button>
                   )}
                   <button className="btn-primary" onClick={() => setModal('upload')}>
-                    Upload here
+                    {t("Upload here")}
                   </button>
                 </div>
               </div>
@@ -264,7 +265,7 @@ export default function Documents() {
                         <img src={apiUrl(links[d.id].thumb)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]" />
                       ) : (
                         <span className="rounded-lg bg-white px-3 py-2 text-lg font-bold uppercase text-brand-700 ring-1 ring-brand-100">
-                          {d.source === 'link' ? 'Link' : ext(d)}
+                          {d.source === 'link' ? t("Link") : ext(d)}
                         </span>
                       )}
                     </div>
@@ -273,8 +274,8 @@ export default function Documents() {
                         {d.title}
                       </div>
                       <div className="text-[13px] text-ink-faint">
-                        {d.source === 'link' ? 'Opens in a new tab' : fileSize(d.size_bytes)}
-                        {d.visibility === 'finance' && ', treasurer and admins only'}
+                        {d.source === 'link' ? t("Opens in a new tab") : fileSize(d.size_bytes)}
+                        {d.visibility === 'finance' && t(", treasurer and admins only")}
                       </div>
                     </div>
                   </button>
@@ -287,7 +288,7 @@ export default function Documents() {
             <div className="mt-10">
               <div className="stitch mb-4" />
               <button className="text-sm text-flag-700 underline-offset-2 hover:underline" onClick={() => setModal('deleteAll')}>
-                Delete all documents…
+                {t("Delete all documents…")}
               </button>
             </div>
           )}
@@ -353,7 +354,7 @@ function FolderButton({ active, onClick, label, count, depth = 0, member }) {
     >
       <span className="flex min-w-0 items-center gap-2">
         {member && <span className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-marigold-400' : 'bg-brand-600'}`} aria-label="member folder" />}
-        <span className="truncate">{label}</span>
+        <span className="truncate">{t(label)}</span>
       </span>
       {count !== null && <span className={`text-[13px] ${active ? 'text-brand-100' : 'text-ink-faint'}`}>{count}</span>}
     </button>
@@ -382,9 +383,9 @@ function NewFolder({ parent, onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Create folder</button>
+          <button className="btn-primary">{t("Create folder")}</button>
         </div>
       </form>
     </Modal>
@@ -409,17 +410,17 @@ function DeleteAll({ onClose, onDone }) {
     <Modal title="Delete all documents" onClose={onClose}>
       <ErrorBox error={error} />
       <p className="mb-3 text-[15px] text-ink-soft">
-        This permanently removes every uploaded file and link, and all folders. It cannot be undone. Photos attached to payments are kept so the payment records still have their proof. Your Google Drive is not touched.
+        {t("This permanently removes every uploaded file and link, and all folders. It cannot be undone. Photos attached to payments are kept so the payment records still have their proof. Your Google Drive is not touched.")}
       </p>
       <Field label="Type DELETE to confirm">
         <input className="input font-mono" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
       </Field>
       <div className="flex justify-end gap-2">
         <button className="btn-secondary" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button className="btn-danger" disabled={text !== 'DELETE' || busy} onClick={go}>
-          {busy ? 'Deleting…' : 'Delete everything'}
+          {busy ? t("Deleting…") : t("Delete everything")}
         </button>
       </div>
     </Modal>
@@ -465,17 +466,17 @@ function DriveFolder({ canEdit }) {
     <section className="mb-6 rounded-2xl bg-brand-800 p-5 text-white" style={{ backgroundImage: 'var(--stitch-bg)' }}>
       {editing || (!url && canEdit) ? (
         <form onSubmit={save}>
-          <h2 className="text-lg font-bold text-white">Group documents folder</h2>
+          <h2 className="text-lg font-bold text-white">{t("Group documents folder")}</h2>
           <p className="mb-3 mt-1 text-sm text-brand-100">
-            Paste the link to the Google Drive folder that holds the group's documents. In Drive: right-click the folder, Share, then Copy link.
+            {t("Paste the link to the Google Drive folder that holds the group's documents. In Drive: right-click the folder, Share, then Copy link.")}
           </p>
           {error && <p className="mb-2 rounded bg-flag-50 px-2 py-1 text-sm text-flag-700">{error.message}</p>}
           <div className="flex flex-col gap-2 sm:flex-row">
             <input name="url" type="url" defaultValue={url || ''} placeholder="https://drive.google.com/drive/folders/…" className="input flex-1" required={!url} />
-            <button className="btn-gold">Save link</button>
+            <button className="btn-gold">{t("Save link")}</button>
             {url && (
               <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             )}
           </div>
@@ -483,21 +484,21 @@ function DriveFolder({ canEdit }) {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white">Group documents folder</h2>
-            <p className="mt-1 text-sm text-brand-100">Agreements, receipts, statements and minutes, kept together in Google Drive.</p>
+            <h2 className="text-lg font-bold text-white">{t("Group documents folder")}</h2>
+            <p className="mt-1 text-sm text-brand-100">{t("Agreements, receipts, statements and minutes, kept together in Google Drive.")}</p>
             {error && <p className="mt-2 rounded bg-flag-50 px-2 py-1 text-sm text-flag-700">{error.message}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={url} target="_blank" rel="noreferrer" className="btn-gold">
-              Open Google Drive folder ↗
+              {t("Open Google Drive folder ↗")}
             </a>
             {canEdit && (
               <>
                 <button className="btn-secondary" onClick={() => setEditing(true)}>
-                  Change link
+                  {t("Change link")}
                 </button>
                 <button className="btn-secondary border-flag-500/40 text-flag-700 hover:border-flag-500 hover:bg-flag-50" onClick={remove}>
-                  Remove link
+                  {t("Remove link")}
                 </button>
               </>
             )}
@@ -551,7 +552,7 @@ export function AddDocument({ onClose, onSaved, preset = {}, linkOnly = false })
               onClick={() => setSource(k)}
               className={`rounded-lg border px-3 py-2 text-sm ${source === k ? 'border-brand-600 bg-brand-50 font-medium text-brand-700' : 'border-brand-100'}`}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -592,12 +593,12 @@ export function AddDocument({ onClose, onSaved, preset = {}, linkOnly = false })
         <Field label="Description (optional)">
           <input name="description" className="input" />
         </Field>
-        {dupe && <p className="mb-3 text-sm text-marigold-700">Press Save again to store a second copy anyway.</p>}
+        {dupe && <p className="mb-3 text-sm text-marigold-700">{t("Press Save again to store a second copy anyway.")}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save</button>
+          <button className="btn-primary">{t("Save")}</button>
         </div>
       </form>
     </Modal>

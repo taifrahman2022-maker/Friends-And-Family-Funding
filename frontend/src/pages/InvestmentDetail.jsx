@@ -5,6 +5,7 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { ACCOUNTS, bdt, dateLabel, labelOf, POLICIES, todayISO } from '../utils/format'
+import { t } from '../i18n/index'
 
 const ENTRY_KINDS = [
   ['capital_invested', 'Capital invested (group pays the business)'],
@@ -34,7 +35,7 @@ export default function InvestmentDetail() {
   return (
     <>
       <Link to="/investments" className="text-sm text-brand-600 hover:underline">
-        ← All investments
+        {t("← All investments")}
       </Link>
       <PageHeader
         title={inv.name}
@@ -45,13 +46,13 @@ export default function InvestmentDetail() {
           isFinance && (
             <>
               <button className="btn-secondary" onClick={() => setModal('edit')}>
-                Edit details
+                {t("Edit details")}
               </button>
               <button className="btn-secondary" onClick={() => setModal('distribute')} disabled={Number(p.undistributed_profit) <= 0}>
-                Distribute profit
+                {t("Distribute profit")}
               </button>
               <button className="btn-primary" onClick={() => setModal('entry')}>
-                Record entry
+                {t("Record entry")}
               </button>
             </>
           )
@@ -73,55 +74,55 @@ export default function InvestmentDetail() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="card lg:col-span-2">
-          <h2 className="mb-2 font-semibold">About</h2>
+          <h2 className="mb-2 font-semibold">{t("About")}</h2>
           <p className="whitespace-pre-wrap text-sm text-ink">{inv.description || '—'}</p>
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
             {inv.agreement_url && (
               <a className="text-brand-600 underline" href={inv.agreement_url} target="_blank" rel="noreferrer">
-                Signed agreement
+                {t("Signed agreement")}
               </a>
             )}
             {inv.proposal_id && (
               <Link className="text-brand-600 underline" to={`/proposals/${inv.proposal_id}`}>
-                Approving vote
+                {t("Approving vote")}
               </Link>
             )}
           </div>
         </div>
         <div className="card">
-          <h2 className="mb-2 font-semibold">Profit-sharing agreement</h2>
+          <h2 className="mb-2 font-semibold">{t("Profit-sharing agreement")}</h2>
           {inv.policy ? (
             <>
               <p className="text-sm font-medium">{labelOf(POLICIES, inv.policy.policy)}</p>
               {inv.policy.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{inv.policy.notes}</p>}
               <p className="mt-1 text-xs text-ink-soft">
-                Since {dateLabel(inv.policy.effective_from)}
+                {t("Since")}{' '} {dateLabel(inv.policy.effective_from)}
                 {inv.policy.proposal_id && (
                   <>
-                    {' '}· approved by <Link className="underline" to={`/proposals/${inv.policy.proposal_id}`}>vote #{inv.policy.proposal_id}</Link>
+                    {' '}{t("· approved by")}{' '} <Link className="underline" to={`/proposals/${inv.policy.proposal_id}`}>{t("vote #")}{inv.policy.proposal_id}</Link>
                   </>
                 )}
               </p>
-              {inv.policies.length > 1 && <p className="mt-2 text-xs text-ink-soft">{inv.policies.length - 1} earlier agreement(s) kept on record.</p>}
+              {inv.policies.length > 1 && <p className="mt-2 text-xs text-ink-soft">{inv.policies.length - 1} {t("earlier agreement(s) kept on record.")}</p>}
             </>
           ) : (
-            <p className="text-sm text-ink-soft">None</p>
+            <p className="text-sm text-ink-soft">{t("None")}</p>
           )}
           {isFinance && (
             <button className="btn-secondary mt-3 w-full" onClick={() => setModal('policy')}>
-              Change agreement (needs an approved vote)
+              {t("Change agreement (needs an approved vote)")}
             </button>
           )}
         </div>
       </div>
 
-      <h2 className="mb-2 mt-6 font-semibold">History</h2>
+      <h2 className="mb-2 mt-6 font-semibold">{t("History")}</h2>
       <Table head={['Date', 'Entry', 'Amount', 'Ledger ref', 'Details', '']} empty="Nothing recorded yet.">
         {inv.entries.map((e) => (
           <tr key={e.id} className={e.voided ? 'text-ink-faint line-through' : ''}>
             <td className="td">{dateLabel(e.txn_date)}</td>
             <td className="td">
-              {e.label} {!e.moves_cash && <span className="text-xs text-ink-faint">(report)</span>}
+              {e.label} {!e.moves_cash && <span className="text-xs text-ink-faint">{t("(report)")}</span>}
             </td>
             <td className="td tabular-nums">{bdt(e.amount)}</td>
             <td className="td font-mono text-xs">{e.reference || (e.shares.length ? `${e.shares.length} payouts` : '—')}</td>
@@ -130,17 +131,17 @@ export default function InvestmentDetail() {
               {e.shares.length > 0 && <div>{e.shares.map((s) => `${s.member} ${bdt(s.amount)}`).join(' · ')}</div>}
               {e.document_url && (
                 <a className="ml-1 text-brand-600 underline" href={e.document_url} target="_blank" rel="noreferrer">
-                  document
+                  {t("document")}
                 </a>
               )}
             </td>
             <td className="td text-right">
               {e.voided ? (
-                <Badge kind="reversed">reversed</Badge>
+                <Badge kind="reversed">{t("reversed")}</Badge>
               ) : (
                 isFinance && (
                   <button className="btn-secondary px-2 py-1" onClick={() => setReversing(e)}>
-                    Reverse
+                    {t("Reverse")}
                   </button>
                 )
               )}
@@ -224,9 +225,9 @@ function EntryModal({ inv, onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save</button>
+          <button className="btn-primary">{t("Save")}</button>
         </div>
       </form>
     </Modal>
@@ -245,7 +246,7 @@ function DistributeModal({ inv, onClose, onSaved }) {
 
   useEffect(() => {
     if (custom || !(Number(amount) > 0)) return
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api
         .get(`/api/investments/${inv.id}/distribution-preview?amount=${encodeURIComponent(amount)}`)
         .then((d) => {
@@ -254,7 +255,7 @@ function DistributeModal({ inv, onClose, onSaved }) {
         })
         .catch(setPreviewError)
     }, 300)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [amount, custom, inv.id])
 
   const customTotal = Object.values(shares).reduce((s, v) => s + (Number(v) || 0), 0)
@@ -263,8 +264,7 @@ function DistributeModal({ inv, onClose, onSaved }) {
     <Modal title={`Distribute profit — ${inv.name}`} onClose={onClose}>
       <ErrorBox error={error || previewError} />
       <p className="mb-3 text-sm text-ink-soft">
-        Agreement: <b>{labelOf(POLICIES, inv.policy?.policy)}</b>. Available to distribute: <b>{bdt(available)}</b>. Each member's share is paid out
-        of the group account and recorded in the ledger under their name.
+        {t("Agreement:")}{' '} <b>{labelOf(POLICIES, inv.policy?.policy)}</b>{t(". Available to distribute:")}{' '} <b>{bdt(available)}</b>{t(". Each member's share is paid out of the group account and recorded in the ledger under their name.")}
       </p>
       <form
         onSubmit={(e) => {
@@ -290,7 +290,7 @@ function DistributeModal({ inv, onClose, onSaved }) {
           <input name="description" className="input" />
         </Field>
 
-        <h3 className="mb-2 mt-2 text-sm font-semibold">Shares</h3>
+        <h3 className="mb-2 mt-2 text-sm font-semibold">{t("Shares")}</h3>
         {custom ? (
           <div className="mb-3 space-y-2">
             {(members.data || [])
@@ -309,7 +309,7 @@ function DistributeModal({ inv, onClose, onSaved }) {
                 </label>
               ))}
             <p className={`text-sm ${Math.abs(customTotal - Number(amount)) < 0.005 ? 'text-brand-600' : 'text-flag-700'}`}>
-              Shares total {bdt(customTotal)} of {bdt(amount)}
+              {t("Shares total")}{' '} {bdt(customTotal)} {t("of")}{' '} {bdt(amount)}
             </p>
           </div>
         ) : (
@@ -324,9 +324,9 @@ function DistributeModal({ inv, onClose, onSaved }) {
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Pay out {bdt(amount)}</button>
+          <button className="btn-primary">{t("Pay out")}{' '} {bdt(amount)}</button>
         </div>
       </form>
     </Modal>
@@ -340,7 +340,7 @@ function PolicyModal({ inv, onClose, onSaved }) {
     <Modal title="Change profit-sharing agreement" onClose={onClose}>
       <ErrorBox error={error} />
       <p className="mb-3 text-sm text-ink-soft">
-        A new agreement needs its own approved vote. Create a General proposal first. The current agreement stays on record.
+        {t("A new agreement needs its own approved vote. Create a General proposal first. The current agreement stays on record.")}
       </p>
       <form
         onSubmit={(e) => {
@@ -367,9 +367,9 @@ function PolicyModal({ inv, onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save agreement</button>
+          <button className="btn-primary">{t("Save agreement")}</button>
         </div>
       </form>
     </Modal>
@@ -415,9 +415,9 @@ function EditModal({ inv, onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save</button>
+          <button className="btn-primary">{t("Save")}</button>
         </div>
       </form>
     </Modal>

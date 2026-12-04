@@ -4,6 +4,8 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import Logo from '../components/Logo'
 import { ROLE_LABELS } from '../utils/format'
+import { t } from '../i18n/index'
+import { PrefSwitches } from '../services/prefs'
 
 // Grouped by what people come here to do: money first, then the group's shared life.
 const GROUPS = [
@@ -50,10 +52,10 @@ export default function AppLayout() {
   useEffect(() => {
     const load = () => api.get('/api/notifications?unread=1').then((d) => setUnread(d.unread)).catch(() => {})
     load()
-    const t = setInterval(load, 60000)
+    const timer = setInterval(load, 60000)
     window.addEventListener('faff:notifications', load)
     return () => {
-      clearInterval(t)
+      clearInterval(timer)
       window.removeEventListener('faff:notifications', load)
     }
   }, [])
@@ -62,7 +64,7 @@ export default function AppLayout() {
     <nav className="flex flex-col gap-5">
       {GROUPS.filter((g) => !g.finance || isFinance).map((g) => (
         <div key={g.name}>
-          <div className="mb-1.5 px-3 text-[13px] font-medium text-brand-300">{g.name}</div>
+          <div className="mb-1.5 px-3 text-[13px] font-medium text-brand-300">{t(g.name)}</div>
           <div className="flex flex-col gap-0.5">
             {g.items.map((n) => (
               <NavLink
@@ -76,7 +78,7 @@ export default function AppLayout() {
                   }`
                 }
               >
-                {n.label}
+                {t(n.label)}
                 {n.badge && unread > 0 && <span className="rounded-full bg-flag-500 px-2 text-xs font-bold text-white">{unread}</span>}
               </NavLink>
             ))}
@@ -87,7 +89,7 @@ export default function AppLayout() {
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-lg px-3 py-2 text-[15px] font-medium text-brand-50 hover:bg-white/10"
               >
-                Drive folder
+                {t('Drive folder')}
                 <span aria-hidden="true" className="text-marigold-400">↗</span>
               </a>
             )}
@@ -104,11 +106,14 @@ export default function AppLayout() {
       <div className="text-sm text-marigold-400">{ROLE_LABELS[user.role]}</div>
       <div className="mt-2 flex gap-4 text-sm">
         <NavLink to="/account" onClick={() => setOpen(false)} className="text-brand-200 underline-offset-2 hover:text-white hover:underline">
-          My account
+          {t('My account')}
         </NavLink>
         <button onClick={logout} className="text-brand-200 underline-offset-2 hover:text-white hover:underline">
-          Log out
+          {t('Log out')}
         </button>
+      </div>
+      <div className="mt-3">
+        <PrefSwitches compact />
       </div>
     </div>
   )
@@ -117,8 +122,8 @@ export default function AppLayout() {
     <div className="flex items-center gap-3">
       <Logo tile size={44} />
       <div className="leading-tight">
-        <div className="text-[17px] font-bold text-white">Friends And Family</div>
-        <div className="text-[13px] text-marigold-400">Funding circle</div>
+        <div className="text-[17px] font-bold text-white">{t('Friends And Family')}</div>
+        <div className="text-[13px] text-marigold-400">{t('Funding circle')}</div>
       </div>
     </div>
   )
@@ -135,11 +140,11 @@ export default function AppLayout() {
       <header className="sticky top-0 z-40 flex items-center justify-between bg-brand-800 px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2">
           <Logo tile size={32} />
-          <span className="font-bold text-white">FAFF</span>
+          <span className="font-bold text-white">{t("FAFF")}</span>
           {unread > 0 && <span className="rounded-full bg-flag-500 px-2 text-xs font-bold text-white">{unread}</span>}
         </div>
         <button className="rounded-lg px-3 py-1.5 text-white ring-1 ring-white/30" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu">
-          {open ? 'Close' : 'Menu'}
+          {open ? t('Close') : t('Menu')}
         </button>
       </header>
       {open && (

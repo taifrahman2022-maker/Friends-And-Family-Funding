@@ -4,6 +4,8 @@ import { Badge, ErrorBox, Loading } from '../components/ui'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, monthLabel } from '../utils/format'
 import RecordPayment from '../components/RecordPayment'
+import { t } from '../i18n/index'
+import { tr } from '../i18n/tr'
 
 function shiftMonth(ym, n) {
   const [y, m] = ym.split('-').map(Number)
@@ -26,11 +28,11 @@ function WindowNote({ w }) {
   if (!w) return null
   return w.open ? (
     <p className="rounded-lg bg-marigold-50 px-3 py-2 text-[15px] text-marigold-700 ring-1 ring-inset ring-marigold-100">
-      Collection window is open until <b>{dateLabel(w.end)}</b>: {w.days_left} day{w.days_left === 1 ? '' : 's'} left for the accountant to record payments.
+      {tr('Collection window is open until {date}: {n} day(s) left for the accountant to record payments.', { date: <b>{dateLabel(w.end)}</b>, n: w.days_left })}
     </p>
   ) : (
     <p className="rounded-lg bg-white px-3 py-2 text-[15px] text-ink-soft ring-1 ring-inset ring-brand-100">
-      The accountant records payments from the {w.start_day}th to the {w.end_day}th. Next window opens <b>{dateLabel(w.next_open)}</b>.
+      {tr('The accountant records payments from the {start}th to the {end}th. Next window opens {date}.', { start: w.start_day, end: w.end_day, date: <b>{dateLabel(w.next_open)}</b> })}
     </p>
   )
 }
@@ -46,7 +48,7 @@ export function CollectionBoard({ compact = false }) {
 
   if (loading && !data) return <Loading />
   if (error) return <ErrorBox error={error} />
-  const t = data.totals
+  const tot = data.totals
 
   return (
     <>
@@ -56,27 +58,27 @@ export function CollectionBoard({ compact = false }) {
             <button className="btn-secondary px-2.5 py-1" onClick={() => setMonth(shiftMonth(data.month, -1))} aria-label="Previous month">
               ‹
             </button>
-            <span>{data.is_current ? 'This month' : 'Viewing'}</span>
+            <span>{data.is_current ? t("This month") : t("Viewing")}</span>
             <button className="btn-secondary px-2.5 py-1" onClick={() => setMonth(shiftMonth(data.month, 1))} aria-label="Next month">
               ›
             </button>
             {!data.is_current && (
               <button className="text-brand-600 underline" onClick={() => setMonth(null)}>
-                Back to this month
+                {t("Back to this month")}
               </button>
             )}
           </div>
           <h1 className={`mt-2 font-bold leading-none text-brand-800 ${compact ? 'text-[34px]' : 'text-[44px]'}`}>{monthLabel(data.month)}</h1>
           <p className="mt-2 text-[17px] text-ink-soft">
-            <b className="text-brand-700">{bdt(t.collected)}</b> of {bdt(t.expected)} collected. {t.paid} of {t.members} members have paid in full.
+            {tr('{collected} of {expected} collected. {paid} of {members} members have paid in full.', { collected: <b className="text-brand-700">{bdt(tot.collected)}</b>, expected: bdt(tot.expected), paid: tot.paid, members: tot.members })}
           </p>
         </div>
         <div className="text-right text-[15px] text-ink-soft lg:min-w-[220px]">
-          <div className="text-[13px]">Still to collect</div>
-          <div className={`text-3xl font-bold tabular-nums ${Number(t.remaining) > 0 ? 'text-marigold-700' : 'text-brand-600'}`}>{bdt(t.remaining)}</div>
+          <div className="text-[13px]">{t("Still to collect")}</div>
+          <div className={`text-3xl font-bold tabular-nums ${Number(tot.remaining) > 0 ? 'text-marigold-700' : 'text-brand-600'}`}>{bdt(tot.remaining)}</div>
         </div>
       </div>
-      <StitchProgress value={Number(t.collected)} max={Number(t.expected)} />
+      <StitchProgress value={Number(tot.collected)} max={Number(tot.expected)} />
       <div className="my-5">{data.is_current && <WindowNote w={data.window} />}</div>
 
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -92,30 +94,30 @@ export function CollectionBoard({ compact = false }) {
               <span className="text-2xl font-bold tabular-nums">
                 {bdt(r.paid)} <span className="text-base font-medium text-ink-faint">/ {bdt(r.amount_due)}</span>
               </span>
-              {r.kind === 'booster' && <Badge kind="booster">Booster</Badge>}
+              {r.kind === 'booster' && <Badge kind="booster">{t("Booster")}</Badge>}
             </div>
             <div className="stitch" />
             <dl className="grid grid-cols-2 gap-y-1 text-sm text-ink-soft">
-              <dt>Total outstanding</dt>
+              <dt>{t("Total outstanding")}</dt>
               <dd className={`text-right tabular-nums ${Number(r.total_outstanding) > 0 ? 'font-semibold text-flag-500' : ''}`}>{bdt(r.total_outstanding)}</dd>
               {Number(r.credit) > 0 && (
                 <>
-                  <dt>Paid in advance</dt>
+                  <dt>{t("Paid in advance")}</dt>
                   <dd className="text-right tabular-nums">{bdt(r.credit)}</dd>
                 </>
               )}
               {r.pending_count > 0 && (
                 <>
-                  <dt>Awaiting check</dt>
+                  <dt>{t("Awaiting check")}</dt>
                   <dd className="text-right tabular-nums text-marigold-700">{bdt(r.pending_amount)}</dd>
                 </>
               )}
-              <dt>Last paid</dt>
+              <dt>{t("Last paid")}</dt>
               <dd className="text-right">{r.last_paid_on ? dateLabel(r.last_paid_on) : '—'}</dd>
             </dl>
             {data.can_record && Number(r.total_outstanding) > 0 && (
               <button className="btn-primary mt-1" onClick={() => setRecording(r)}>
-                Receive money
+                {t("Receive money")}
               </button>
             )}
           </li>

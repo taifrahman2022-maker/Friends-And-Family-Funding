@@ -4,6 +4,7 @@ import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, monthLabel, todayISO } from '../utils/format'
 import { ErrorBox, Field, Modal } from './ui'
+import { t } from '../i18n/index'
 
 const METHODS = [
   { key: 'bkash', label: 'bKash', tint: 'border-[#E2136E] bg-[#FDECF4] text-[#A30D50]' },
@@ -54,26 +55,26 @@ export default function RecordPayment({ preset = {}, payment = null, window: w, 
   }
 
   const name = payment?.member_name || preset.member_name
-  const title = editing ? `Edit payment of ${name}` : name ? `Receive money from ${name}` : 'Receive money'
+  const title = editing ? t('Edit payment of {name}', { name }) : name ? t('Receive money from {name}', { name }) : t('Receive money')
 
   return (
     <Modal title={title} onClose={onClose}>
       {closed ? (
         <p className="rounded-lg bg-marigold-50 p-3 text-[15px] text-marigold-700">
-          Money can be recorded from the {w.start_day}th to the {w.end_day}th. The next window opens {dateLabel(w.next_open)}.
+          {t('Money can be recorded from the {start}th to the {end}th. The next window opens {date}.', { start: w.start_day, end: w.end_day, date: dateLabel(w.next_open) })}
         </p>
       ) : (
         <form onSubmit={save}>
           <ErrorBox error={error} />
           {forPeriod && (
             <p className="mb-3 rounded-lg bg-brand-50 px-3 py-2 text-[15px] text-brand-800">
-              For <b>{monthLabel(forPeriod)}</b>
+              {t('For {month}', { month: monthLabel(forPeriod) })}
             </p>
           )}
           {(editing || !preset.member_id) && (
             <Field label="Member">
               <select className="input" value={memberId} onChange={(e) => setMemberId(e.target.value)} required>
-                <option value="">Choose member…</option>
+                <option value="">{t("Choose member…")}</option>
                 {(members.data || [])
                   .filter((m) => m.status === 'active' || m.id === payment?.member_id)
                   .map((m) => (
@@ -109,10 +110,10 @@ export default function RecordPayment({ preset = {}, payment = null, window: w, 
             </Field>
           </div>
 
-          {dupe && <p className="mb-3 text-sm text-marigold-700">A payment with the same amount and date already exists. Press again only if this is a second payment.</p>}
+          {dupe && <p className="mb-3 text-sm text-marigold-700">{t("A payment with the same amount and date already exists. Press again only if this is a second payment.")}</p>}
 
           <button className="btn-primary mt-1 w-full py-3 text-base" disabled={busy || !memberId}>
-            {busy ? 'Saving…' : editing ? 'Save changes' : `Receive ${bdt(amount || 0)}`}
+            {busy ? t('Saving…') : editing ? t('Save changes') : t('Receive {amount}', { amount: bdt(amount || 0) })}
           </button>
         </form>
       )}

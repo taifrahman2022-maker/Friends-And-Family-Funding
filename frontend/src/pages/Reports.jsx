@@ -3,6 +3,7 @@ import { ErrorBox, Loading, PageHeader, Table } from '../components/ui'
 import { download } from '../services/api'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, monthLabel } from '../utils/format'
+import { t } from '../i18n/index'
 
 const now = new Date()
 const label = (k) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
@@ -26,18 +27,18 @@ export default function Reports() {
         actions={
           <>
             <button className="btn-secondary" onClick={() => get('xlsx')}>
-              Download Excel
+              {t("Download Excel")}
             </button>
             <button className="btn-primary" onClick={() => get('pdf')}>
-              Download PDF
+              {t("Download PDF")}
             </button>
           </>
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <select className="input w-auto" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="monthly">Monthly statement</option>
-          <option value="annual">Annual statement</option>
+          <option value="monthly">{t("Monthly statement")}</option>
+          <option value="annual">{t("Annual statement")}</option>
         </select>
         <input className="input w-28" type="number" value={year} min="2020" max="2100" onChange={(e) => setYear(Number(e.target.value))} />
         {kind === 'monthly' && (
@@ -59,10 +60,10 @@ export default function Reports() {
             <div className="card">
               <h2 className="font-semibold">{r.title}</h2>
               <p className="text-sm text-ink-soft">
-                {dateLabel(r.period.from)} to {dateLabel(r.period.to)}
+                {dateLabel(r.period.from)} {t("to")}{' '} {dateLabel(r.period.to)}
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:max-w-md">
-                <dt>Opening balance</dt>
+                <dt>{t("Opening balance")}</dt>
                 <dd className="text-right tabular-nums">{bdt(r.opening_balance)}</dd>
                 {Object.entries(r.inflow).map(([k, v]) => [
                   <dt key={`i${k}`} className="text-brand-600">+ {label(k)}</dt>,
@@ -72,7 +73,7 @@ export default function Reports() {
                   <dt key={`o${k}`} className="text-flag-700">− {label(k)}</dt>,
                   <dd key={`ov${k}`} className="text-right tabular-nums text-flag-700">{bdt(v)}</dd>,
                 ])}
-                <dt className="border-t pt-1 font-semibold">Closing balance</dt>
+                <dt className="border-t pt-1 font-semibold">{t("Closing balance")}</dt>
                 <dd className="border-t pt-1 text-right font-semibold tabular-nums">{bdt(r.closing_balance)}</dd>
               </dl>
             </div>

@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
+import { t } from '../i18n/index'
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="max-w-2xl">
-        <h1 className="text-[28px] font-bold leading-tight text-brand-800">{title}</h1>
-        {subtitle && <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{subtitle}</p>}
+        <h1 className="text-[28px] font-bold leading-tight text-brand-800">{t(title)}</h1>
+        {subtitle && <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{t(subtitle)}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -21,13 +22,13 @@ const TONE = {
 
 // A figure with a stitched edge in its tone colour.
 export function StatCard({ label, value, hint, tone = 'default' }) {
-  const t = TONE[tone] || TONE.default
+  const tn = TONE[tone] || TONE.default
   return (
     <div className="card">
-      <div className={`mb-2 h-0 w-12 border-t-[3px] border-dashed ${t.stitch}`} aria-hidden="true" />
-      <div className="text-sm font-medium text-ink-soft">{label}</div>
-      <div className={`mt-0.5 text-[26px] font-bold leading-tight tabular-nums ${t.text}`}>{value}</div>
-      {hint && <div className="mt-1 text-[13px] text-ink-faint">{hint}</div>}
+      <div className={`mb-2 h-0 w-12 border-t-[3px] border-dashed ${tn.stitch}`} aria-hidden="true" />
+      <div className="text-sm font-medium text-ink-soft">{t(label)}</div>
+      <div className={`mt-0.5 text-[26px] font-bold leading-tight tabular-nums ${tn.text}`}>{value}</div>
+      {hint && <div className="mt-1 text-[13px] text-ink-faint">{t(hint)}</div>}
     </div>
   )
 }
@@ -50,13 +51,13 @@ const BADGE = {
 export function Badge({ children, kind }) {
   return (
     <span className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${BADGE[kind] || 'bg-brand-50 text-ink-soft'}`}>
-      {children}
+      {t(children)}
     </span>
   )
 }
 
 export function Loading() {
-  return <div className="py-10 text-center text-sm text-ink-faint">Loading…</div>
+  return <div className="py-10 text-center text-sm text-ink-faint">{t('Loading…')}</div>
 }
 
 export function ErrorBox({ error }) {
@@ -64,7 +65,7 @@ export function ErrorBox({ error }) {
   const details = error.details && typeof error.details === 'object' ? Object.entries(error.details) : []
   return (
     <div className="mb-4 rounded-lg border border-flag-500/30 bg-flag-50 p-3 text-sm text-flag-700" role="alert">
-      <div className="font-medium">{error.message || String(error)}</div>
+      <div className="font-medium">{t(error.message || String(error))}</div>
       {details.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
           {details.map(([k, v]) => (
@@ -93,7 +94,7 @@ export function Modal({ title, onClose, children }) {
         aria-modal="true"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-brand-800">{title}</h2>
+          <h2 className="text-xl font-bold text-brand-800">{t(title)}</h2>
           <button className="text-2xl leading-none text-ink-faint hover:text-ink" onClick={onClose} aria-label="Close">
             ×
           </button>
@@ -107,9 +108,9 @@ export function Modal({ title, onClose, children }) {
 export function Field({ label, children, hint }) {
   return (
     <label className="mb-3 block">
-      <span className="label">{label}</span>
+      <span className="label">{t(label)}</span>
       {children}
-      {hint && <span className="mt-1 block text-[13px] text-ink-faint">{hint}</span>}
+      {hint && <span className="mt-1 block text-[13px] text-ink-faint">{t(hint)}</span>}
     </label>
   )
 }
@@ -119,7 +120,7 @@ export function Select({ options, ...props }) {
     <select className="input" {...props}>
       {options.map(([value, text]) => (
         <option key={value} value={value}>
-          {text}
+          {t(text)}
         </option>
       ))}
     </select>
@@ -127,6 +128,7 @@ export function Select({ options, ...props }) {
 }
 
 export function Table({ head, children, empty = 'Nothing here yet.' }) {
+  empty = t(empty)
   const rows = Array.isArray(children) ? children.filter(Boolean) : children
   return (
     <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-card">
@@ -135,7 +137,7 @@ export function Table({ head, children, empty = 'Nothing here yet.' }) {
           <tr>
             {head.map((h) => (
               <th key={h} className="th">
-                {h}
+                {t(h)}
               </th>
             ))}
           </tr>
@@ -171,9 +173,9 @@ export function ReasonModal({ title, confirmLabel, onSubmit, onClose }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button className="btn-danger">{confirmLabel}</button>
+          <button className="btn-danger">{t(confirmLabel)}</button>
         </div>
       </form>
     </Modal>

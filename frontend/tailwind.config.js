@@ -2,6 +2,7 @@
 // Palette: bottle green (trust, the group), marigold (attention: dues, the collection window),
 // flag red only for overdue, ink for text, a cool mist page background with a kantha-stitch pattern.
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {

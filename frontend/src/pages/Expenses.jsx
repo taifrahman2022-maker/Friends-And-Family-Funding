@@ -4,6 +4,7 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { ACCOUNTS, bdt, dateLabel, EXPENSE_CATEGORIES, labelOf, todayISO } from '../utils/format'
+import { t } from '../i18n/index'
 
 export default function Expenses() {
   const { isFinance } = useAuth()
@@ -19,7 +20,7 @@ export default function Expenses() {
       <PageHeader
         title="Expenses"
         subtitle={`Group spending, recorded in the ledger. Total (excluding voided): ${bdt(total)}`}
-        actions={isFinance && <button className="btn-primary" onClick={() => setAdding(true)}>Record expense</button>}
+        actions={isFinance && <button className="btn-primary" onClick={() => setAdding(true)}>{t("Record expense")}</button>}
       />
       <ErrorBox error={error || actionError} />
       {loading && !data ? (
@@ -34,7 +35,7 @@ export default function Expenses() {
                 {e.description}
                 {e.receipt_url && (
                   <a href={e.receipt_url} target="_blank" rel="noreferrer" className="ml-2 text-brand-600 underline">
-                    receipt
+                    {t("receipt")}
                   </a>
                 )}
               </td>
@@ -43,11 +44,11 @@ export default function Expenses() {
               <td className="td font-mono text-xs">{e.reference}</td>
               <td className="td text-right">
                 {e.voided ? (
-                  <Badge kind="reversed">voided</Badge>
+                  <Badge kind="reversed">{t("voided")}</Badge>
                 ) : (
                   isFinance && (
                     <button className="btn-secondary px-2 py-1" onClick={() => setVoiding(e)}>
-                      Void
+                      {t("Void")}
                     </button>
                   )
                 )}
@@ -123,9 +124,9 @@ function AddExpense({ onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save expense</button>
+          <button className="btn-primary">{t("Save expense")}</button>
         </div>
       </form>
     </Modal>

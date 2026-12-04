@@ -5,6 +5,7 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { dateTimeLabel } from '../utils/format'
+import { t } from '../i18n/index'
 
 export default function Meetings() {
   const { isFinance } = useAuth()
@@ -18,14 +19,14 @@ export default function Meetings() {
       <PageHeader
         title="Meetings"
         subtitle="Schedule, attendance, minutes and decisions."
-        actions={isFinance && <button className="btn-primary" onClick={() => setCreating(true)}>Schedule meeting</button>}
+        actions={isFinance && <button className="btn-primary" onClick={() => setCreating(true)}>{t("Schedule meeting")}</button>}
       />
       <ErrorBox error={error} />
       {upcoming.length > 0 && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
           {upcoming.map((m) => (
             <Link key={m.id} to={`/meetings/${m.id}`} className="card hover:border-brand-500">
-              <div className="text-xs font-medium uppercase text-brand-600">Upcoming</div>
+              <div className="text-xs font-medium uppercase text-brand-600">{t("Upcoming")}</div>
               <div className="mt-1 font-semibold">{m.title}</div>
               <div className="text-sm text-ink-soft">{dateTimeLabel(m.scheduled_at)}</div>
               {m.location && <div className="truncate text-sm text-ink-soft">{m.location}</div>}
@@ -47,7 +48,7 @@ export default function Meetings() {
               <td className="td">{dateTimeLabel(m.scheduled_at)}</td>
               <td className="td max-w-xs truncate">{m.location || '—'}</td>
               <td className="td">{m.status === 'held' ? m.present : '—'}</td>
-              <td className="td">{m.has_minutes ? 'Yes' : '—'}</td>
+              <td className="td">{m.has_minutes ? t("Yes") : '—'}</td>
               <td className="td">
                 <Badge kind={m.status === 'held' ? 'paid' : m.status === 'cancelled' ? 'reversed' : 'pending'}>{m.status}</Badge>
               </td>
@@ -103,9 +104,9 @@ function NewMeeting({ onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Schedule</button>
+          <button className="btn-primary">{t("Schedule")}</button>
         </div>
       </form>
     </Modal>

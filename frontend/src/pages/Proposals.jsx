@@ -4,6 +4,7 @@ import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, Select, Table } fro
 import { api } from '../services/api'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, POLICIES, todayISO } from '../utils/format'
+import { t } from '../i18n/index'
 
 const TABS = [
   ['open', 'Open'],
@@ -22,7 +23,7 @@ export default function Proposals() {
       <PageHeader
         title="Proposals & voting"
         subtitle="Every active member has one vote. A proposal passes only when more than half of ALL active members vote yes."
-        actions={<button className="btn-primary" onClick={() => setCreating(true)}>New proposal</button>}
+        actions={<button className="btn-primary" onClick={() => setCreating(true)}>{t("New proposal")}</button>}
       />
       <div className="mb-4 flex flex-wrap gap-1">
         {TABS.map(([k, label]) => (
@@ -31,7 +32,7 @@ export default function Proposals() {
             onClick={() => setStatus(k)}
             className={`rounded-full px-3 py-1 text-sm ${status === k ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft ring-1 ring-brand-100'}`}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -46,20 +47,20 @@ export default function Proposals() {
                 <Link to={`/proposals/${p.id}`} className="font-medium text-brand-600 hover:underline">
                   {p.title}
                 </Link>
-                <div className="text-xs text-ink-faint">by {p.proposed_by}</div>
+                <div className="text-xs text-ink-faint">{t("by")}{' '} {p.proposed_by}</div>
               </td>
               <td className="td tabular-nums">{p.amount_requested ? bdt(p.amount_requested) : '—'}</td>
               <td className="td tabular-nums">
                 {p.votes.yes} / {p.votes.no}
               </td>
               <td className="td tabular-nums">
-                {p.yes_needed} of {p.eligible}
+                {p.yes_needed} {t("of")}{' '} {p.eligible}
               </td>
               <td className="td">{dateLabel(p.voting_deadline)}</td>
               <td className="td">
                 <Badge kind={p.status === 'approved' ? 'paid' : p.status === 'open' ? 'pending' : 'unpaid'}>{p.status}</Badge>
               </td>
-              <td className="td">{p.my_vote || (p.status === 'open' ? <span className="text-marigold-700">not voted</span> : '—')}</td>
+              <td className="td">{p.my_vote || (p.status === 'open' ? <span className="text-marigold-700">{t("not voted")}</span> : '—')}</td>
             </tr>
           ))}
         </Table>
@@ -155,9 +156,9 @@ function NewProposal({ onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Open for voting</button>
+          <button className="btn-primary">{t("Open for voting")}</button>
         </div>
       </form>
     </Modal>

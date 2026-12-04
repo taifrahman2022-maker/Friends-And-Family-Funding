@@ -3,6 +3,7 @@ import { ErrorBox, Loading, PageHeader } from '../components/ui'
 import { api } from '../services/api'
 import { useApi } from '../services/useApi'
 import { dateTimeLabel } from '../utils/format'
+import { t } from '../i18n/index'
 
 export default function Notifications() {
   const { data, error, loading, reload } = useApi('/api/notifications')
@@ -25,11 +26,11 @@ export default function Notifications() {
       <PageHeader
         title="Notifications"
         subtitle="Payment confirmations, reminders, votes, meetings and investment updates."
-        actions={data?.unread > 0 && <button className="btn-secondary" onClick={markAll}>Mark all as read</button>}
+        actions={data?.unread > 0 && <button className="btn-secondary" onClick={markAll}>{t("Mark all as read")}</button>}
       />
       <ErrorBox error={error} />
       <div className="divide-y divide-brand-50 rounded-xl border border-brand-100 bg-white">
-        {(data?.items || []).length === 0 && <p className="p-6 text-center text-sm text-ink-faint">Nothing yet.</p>}
+        {(data?.items || []).length === 0 && <p className="p-6 text-center text-sm text-ink-faint">{t("Nothing yet.")}</p>}
         {(data?.items || []).map((n) => (
           <Link
             key={n.id}

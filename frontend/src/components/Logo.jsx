@@ -11,8 +11,8 @@ export default function Logo({ size = 40, color = '#00002E', tile = false, class
   if (!tile) return <span className={className}>{mark}</span>
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ${className}`}
-      style={{ width: size, height: size }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl shadow-sm ${className}`}
+      style={{ width: size, height: size, backgroundColor: '#FFFFFF' }}
       role="img"
       aria-label="Friends And Family Funding"
     >

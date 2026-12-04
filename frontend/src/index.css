@@ -36,3 +36,64 @@
   .stitch { height: 0; border-top: 2px dashed theme('colors.brand.200'); }
   .stitch-light { height: 0; border-top: 2px dashed rgba(227, 161, 58, 0.45); }
 }
+
+/* ------------------------------------------------------------------
+   Dark theme. The pages are written with the light palette; in dark mode
+   the light surfaces, tints, text and borders are swapped here, so every
+   page follows without its own dark: classes. Dark green brand surfaces
+   (menu, primary buttons) stay as they are.
+   ------------------------------------------------------------------ */
+.dark {
+  color-scheme: dark;
+  --stitch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23A9D0BB' stroke-opacity='0.06' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M0 14h6M12 14h6M24 14h6M36 14h6M48 14h6' /%3E%3Cpath d='M-4 42h6M8 42h6M20 42h6M32 42h6M44 42h6' /%3E%3Ccircle cx='28' cy='28' r='1.2' fill='%23E3A13A' fill-opacity='0.3' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+}
+.dark body, .dark .bg-mist { background-color: #0C1612; color: #E4ECE7; }
+
+/* surfaces */
+.dark .bg-white, .dark .bg-white\/95, .dark .bg-white\/80, .dark .card, .dark .hover\:bg-white:hover { background-color: #13211B; }
+.dark .bg-white\/60 { background-color: rgba(19, 33, 27, 0.6); }
+.dark .bg-brand-50, .dark .bg-brand-50\/70, .dark .bg-slate-50, .dark .bg-slate-100, .dark .hover\:bg-brand-50:hover { background-color: #182A22; }
+.dark .bg-brand-50\/60 { background-color: rgba(24, 42, 34, 0.7); }
+.dark .bg-brand-100 { background-color: #1F3D2E; }
+.dark .bg-marigold-50, .dark .bg-marigold-100 { background-color: #33290F; }
+.dark .bg-flag-50, .dark .hover\:bg-flag-50:hover { background-color: #3A171A; }
+
+/* text */
+.dark .text-ink, .dark .hover\:text-ink:hover { color: #E4ECE7; }
+.dark .text-ink-soft { color: #B0C0B7; }
+.dark .text-ink-faint { color: #7F9088; }
+.dark .text-brand-800 { color: #D5E8DD; }
+.dark .text-brand-700 { color: #A9D0BB; }
+.dark .text-brand-600 { color: #74B293; }
+.dark .text-marigold-700 { color: #ECB65A; }
+.dark .text-flag-700, .dark .text-flag-500 { color: #F2949A; }
+.dark h1, .dark h2, .dark h3 { color: #E4ECE7; }
+.dark h1.text-brand-800, .dark h2.text-brand-800 { color: #D5E8DD; }
+/* keep dark text where it sits on gold or on a white logo tile */
+.dark .bg-marigold-500.text-brand-900, .dark .bg-marigold-400.text-brand-900, .dark .btn-gold { color: #072A20; }
+
+/* lines */
+.dark .border-brand-100, .dark .border-brand-200, .dark .card { border-color: #26392F; }
+.dark .border-brand-300, .dark .hover\:border-brand-300:hover, .dark .hover\:border-brand-400:hover { border-color: #3B5A4B; }
+.dark .divide-brand-50 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-brand-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-brand-50 > :not(:last-child),
+.dark .divide-brand-100 > :not(:last-child) { border-color: #1F3229; }
+.dark .ring-brand-100, .dark .ring-brand-200 { --tw-ring-color: #26392F; }
+.dark .hover\:ring-brand-300:hover { --tw-ring-color: #3B5A4B; }
+.dark .stitch { border-top-color: #2E4A3C; }
+.dark .shadow-card { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 6px 18px -10px rgba(0, 0, 0, 0.6); }
+
+/* form controls */
+.dark .input { background-color: #0F1C17; border-color: #2E4A3C; color: #E4ECE7; }
+.dark .input::placeholder { color: #6C7D75; }
+.dark .input:focus { border-color: #3F8F6A; --tw-ring-color: rgba(63, 143, 106, 0.35); }
+.dark .btn-secondary { background-color: #13211B; border-color: #2E4A3C; color: #D5E8DD; }
+.dark .btn-secondary:hover { background-color: #182A22; border-color: #3F8F6A; }
+.dark .btn-primary { background-color: #1F7350; }
+.dark .btn-primary:hover { background-color: #145E42; }
+.dark .label { color: #B0C0B7; }
+.dark .th { color: #B0C0B7; }
+.dark .td { color: #E4ECE7; }
+.dark :focus-visible { --tw-ring-offset-color: #0C1612; }
+.dark select option { background-color: #13211B; color: #E4ECE7; }

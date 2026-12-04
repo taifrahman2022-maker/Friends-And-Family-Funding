@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../services/api'
 import { DOC_CATEGORIES, fileSize } from '../utils/format'
 import { ErrorBox, Field, Modal, Select } from './ui'
+import { t } from '../i18n/index'
 
 const ALLOWED = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'gif', 'docx', 'xlsx', 'pptx', 'doc', 'xls', 'csv', 'txt']
 const MIME = {
@@ -136,20 +137,20 @@ export default function BulkUpload({ onClose, onDone, baseFolder = '', maxMb = 5
       {items.length === 0 ? (
         <>
           <p className="mb-4 text-[15px] text-ink-soft">
-            In Google Drive, right-click your folder and choose <b>Download</b>. Google gives you a <b>.zip</b> file. Choose it below. Folder names are kept
-            {baseFolder ? <>, inside <b>{baseFolder}</b></> : ''}. Up to {maxMb} MB per file.
+            {t("In Google Drive, right-click your folder and choose")}{' '} <b>{t("Download")}</b>{t(". Google gives you a")}{' '} <b>{t(".zip")}</b> {t("file. Choose it below. Folder names are kept")}
+            {baseFolder ? <>{t(", inside")}{' '} <b>{baseFolder}</b></> : ''}{t(". Up to")}{' '} {maxMb} {t("MB per file.")}
           </p>
           <div className="grid gap-2">
             <label className="btn-primary cursor-pointer py-3 text-base">
-              {reading ? 'Reading zip…' : 'Choose the .zip from Google Drive'}
+              {reading ? t("Reading zip…") : t("Choose the .zip from Google Drive")}
               <input type="file" accept=".zip,application/zip" className="hidden" disabled={reading} onChange={(e) => e.target.files[0] && fromZip(e.target.files[0])} />
             </label>
             <label className="btn-secondary cursor-pointer py-3">
-              Choose a folder on this computer
+              {t("Choose a folder on this computer")}
               <input type="file" className="hidden" webkitdirectory="" directory="" multiple onChange={(e) => fromFiles(e.target.files)} />
             </label>
             <label className="btn-secondary cursor-pointer py-3">
-              Choose several files
+              {t("Choose several files")}
               <input type="file" className="hidden" multiple onChange={(e) => fromFiles(e.target.files)} />
             </label>
           </div>
@@ -157,14 +158,14 @@ export default function BulkUpload({ onClose, onDone, baseFolder = '', maxMb = 5
       ) : (
         <>
           <p className="mb-3 text-[15px] text-ink-soft">
-            Found <b>{items.length}</b> files in {folders.length} folder{folders.length === 1 ? '' : 's'}. <b>{total}</b> can be uploaded
+            {t("Found")}{' '} <b>{items.length}</b> {t("files in")}{' '} {folders.length} {t("folder")}{folders.length === 1 ? '' : 's'}. <b>{total}</b> {t("can be uploaded")}
             {count('skipped') > 0 && `, ${count('skipped')} will be skipped`}.
           </p>
           {!running && !finished && singleTop && (
             <label className="mb-3 flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-ink">
               <input type="checkbox" className="mt-1" checked={skipTop} onChange={(e) => setSkipTop(e.target.checked)} />
               <span>
-                Skip the outer folder <b>{singleTop}</b>, so the folders inside it (for example one per member) become their own folders
+                {t("Skip the outer folder")}{' '} <b>{singleTop}</b>{t(", so the folders inside it (for example one per member) become their own folders")}
                 {baseFolder ? ` inside ${baseFolder}` : ''}.
               </span>
             </label>
@@ -185,7 +186,7 @@ export default function BulkUpload({ onClose, onDone, baseFolder = '', maxMb = 5
                 <div className="h-full bg-brand-600 transition-[width]" style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }} />
               </div>
               <p className="mt-1 text-sm text-ink-soft">
-                {doneCount} of {total} done: {count('done')} uploaded{count('duplicate') ? `, ${count('duplicate')} already there` : ''}
+                {doneCount} {t("of")}{' '} {total} {t("done:")}{' '} {count('done')} {t("uploaded")}{count('duplicate') ? `, ${count('duplicate')} already there` : ''}
                 {count('failed') ? `, ${count('failed')} failed` : ''}
               </p>
             </div>
@@ -202,7 +203,7 @@ export default function BulkUpload({ onClose, onDone, baseFolder = '', maxMb = 5
                     it.state === 'done' ? 'text-brand-600' : it.state === 'failed' ? 'text-flag-700' : it.state === 'skipped' || it.state === 'duplicate' ? 'text-ink-faint' : 'text-marigold-700'
                   }`}
                 >
-                  {it.state === 'ready' ? fileSize(it.size) : it.state === 'uploading' ? 'uploading…' : it.state === 'done' ? 'uploaded' : it.problem}
+                  {it.state === 'ready' ? fileSize(it.size) : it.state === 'uploading' ? t("uploading…") : it.state === 'done' ? t("uploaded") : it.problem}
                 </span>
               </li>
             ))}
@@ -210,15 +211,15 @@ export default function BulkUpload({ onClose, onDone, baseFolder = '', maxMb = 5
           <div className="flex justify-end gap-2">
             {finished ? (
               <button className="btn-primary" onClick={onClose}>
-                Done
+                {t("Done")}
               </button>
             ) : (
               <>
                 <button className="btn-secondary" disabled={running} onClick={() => setItems([])}>
-                  Choose again
+                  {t("Choose again")}
                 </button>
                 <button className="btn-primary" disabled={running || ready === 0} onClick={start}>
-                  {running ? 'Uploading…' : `Upload ${ready} file${ready === 1 ? '' : 's'}`}
+                  {running ? t("Uploading…") : `Upload ${ready} file${ready === 1 ? '' : 's'}`}
                 </button>
               </>
             )}

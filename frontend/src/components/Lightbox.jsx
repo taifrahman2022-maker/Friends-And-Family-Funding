@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { t } from '../i18n/index'
 
 // Full-screen picture viewer: swipe or use the arrow keys to move through a folder's photos.
 export default function Lightbox({ items, index, onIndex, onClose }) {
@@ -48,16 +49,16 @@ export default function Lightbox({ items, index, onIndex, onClose }) {
         <div className="min-w-0">
           <div className="truncate font-semibold">{item.title}</div>
           <div className="text-sm text-brand-200">
-            {index + 1} of {count}
+            {index + 1} {t("of")}{' '} {count}
             {item.folder ? ` in ${item.folder}` : ''}
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <a href={item.full} target="_blank" rel="noreferrer" className="rounded-lg px-3 py-1.5 text-sm ring-1 ring-white/30 hover:bg-white/10">
-            Open original
+            {t("Open original")}
           </a>
           <button onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm ring-1 ring-white/30 hover:bg-white/10" aria-label="Close">
-            Close
+            {t("Close")}
           </button>
         </div>
       </div>

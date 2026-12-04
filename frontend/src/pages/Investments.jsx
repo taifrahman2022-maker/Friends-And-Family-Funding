@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, ErrorBox, Loading, PageHeader, StatCard, Table } from '../components/ui'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, labelOf, POLICIES } from '../utils/format'
+import { t } from '../i18n/index'
 
 export default function Investments() {
   const { data, error, loading } = useApi('/api/investments')
@@ -14,7 +15,7 @@ export default function Investments() {
       <PageHeader
         title="Investments"
         subtitle="Businesses the group has invested in. New investments start from an approved proposal."
-        actions={<Link to="/proposals" className="btn-primary">Proposals & voting</Link>}
+        actions={<Link to="/proposals" className="btn-primary">{t("Proposals & voting")}</Link>}
       />
       <ErrorBox error={error} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

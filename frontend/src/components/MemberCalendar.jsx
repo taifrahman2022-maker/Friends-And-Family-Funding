@@ -5,6 +5,8 @@ import { useApi } from '../services/useApi'
 import { bdt, dateLabel, labelOf, METHODS, monthLabel } from '../utils/format'
 import RecordPayment from './RecordPayment'
 import { Badge, ErrorBox, Loading, ReasonModal } from './ui'
+import { locale, t } from '../i18n/index'
+import { tr } from '../i18n/tr'
 
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const CELL = {
@@ -58,7 +60,7 @@ export default function MemberCalendar({ months, onChanged }) {
   return (
     <section className="card mb-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-bold text-brand-800">Member by month</h2>
+        <h2 className="text-lg font-bold text-brand-800">{t("Member by month")}</h2>
         <select className="input w-auto font-semibold" value={memberId || ''} onChange={(e) => setMemberId(Number(e.target.value))} aria-label="Member">
           {active.map((m) => (
             <option key={m.id} value={m.id}>
@@ -66,13 +68,13 @@ export default function MemberCalendar({ months, onChanged }) {
             </option>
           ))}
         </select>
-        <span className="text-sm text-ink-faint">Tap a month to {canRecord ? 'see or receive its money' : 'see its payments'}.</span>
+        <span className="text-sm text-ink-faint">{canRecord ? t('Tap a month to see or receive its money.') : t('Tap a month to see its payments.')}</span>
       </div>
 
       <div className="space-y-3">
         {years.map((y) => (
           <div key={y} className="flex flex-wrap items-center gap-1.5">
-            <span className="w-12 text-[15px] font-semibold text-ink-soft">{y}</span>
+            <span className="w-12 text-[15px] font-semibold text-ink-soft">{new Intl.NumberFormat(locale(), { useGrouping: false }).format(y)}</span>
             {SHORT.map((label, i) => {
               const key = `${y}-${String(i + 1).padStart(2, '0')}`
               const inRange = first && key >= first && key <= last
@@ -82,10 +84,10 @@ export default function MemberCalendar({ months, onChanged }) {
                   key={key}
                   disabled={!inRange || !c}
                   onClick={() => setMonth(key)}
-                  title={c ? `${label} ${y}: ${c.status}, ${bdt(c.paid)} of ${bdt(c.amount_due)}` : undefined}
+                  title={c ? `${monthLabel(key)}: ${t(c.status)}, ${bdt(c.paid)} / ${bdt(c.amount_due)}` : undefined}
                   className={`h-11 w-[52px] rounded-lg text-[13px] font-semibold transition-shadow disabled:opacity-25 ${c ? CELL[c.status] || 'bg-slate-100' : 'bg-slate-100 text-ink-faint'} ${month === key ? 'ring-2 ring-marigold-500 ring-offset-2' : ''}`}
                 >
-                  {label}
+                  {monthLabel(key).split(' ')[0]}
                   {c?.kind === 'booster' && <span className="ml-0.5 text-marigold-600">•</span>}
                 </button>
               )
@@ -101,10 +103,10 @@ export default function MemberCalendar({ months, onChanged }) {
           ['upcoming', 'Not due yet'],
         ].map(([k, l]) => (
           <span key={k} className="flex items-center gap-1.5">
-            <span className={`inline-block h-3.5 w-5 rounded ${CELL[k]}`} /> {l}
+            <span className={`inline-block h-3.5 w-5 rounded ${CELL[k]}`} /> {t(l)}
           </span>
         ))}
-        <span className="text-marigold-600">• booster month</span>
+        <span className="text-marigold-600">{t("• booster month")}</span>
       </div>
 
       {month && memberId && <MonthPanel key={`${memberId}-${month}-${version}`} memberId={memberId} month={month} onChanged={refresh} />}
@@ -128,38 +130,38 @@ function MonthPanel({ memberId, month, onChanged }) {
         <div>
           <div className="text-[15px] text-ink-soft">{d.member}</div>
           <div className="text-2xl font-bold text-brand-800">
-            {monthLabel(d.month)} {d.kind === 'booster' && <Badge kind="booster">Booster</Badge>}
+            {monthLabel(d.month)} {d.kind === 'booster' && <Badge kind="booster">{t("Booster")}</Badge>}
           </div>
           <div className="mt-1 text-[15px]">
-            Paid <b className="tabular-nums">{bdt(d.paid)}</b> of {bdt(d.due)} <Badge kind={d.status}>{d.status}</Badge>
+            {tr('Paid {paid} of {due}', { paid: <b className="tabular-nums">{bdt(d.paid)}</b>, due: bdt(d.due) })} <Badge kind={d.status}>{d.status}</Badge>
           </div>
         </div>
         {canChange && Number(d.remaining) > 0 && (
           <button className="btn-primary py-2.5" onClick={() => setModal('receive')}>
-            Receive {bdt(d.remaining)}
+            {t('Receive {amount}', { amount: bdt(d.remaining) })}
           </button>
         )}
       </div>
       <ErrorBox error={actionError} />
       <ul className="mt-3 divide-y divide-brand-100 rounded-lg bg-white">
-        {d.payments.length === 0 && <li className="px-3 py-3 text-sm text-ink-faint">No money received for this month yet.</li>}
+        {d.payments.length === 0 && <li className="px-3 py-3 text-sm text-ink-faint">{t("No money received for this month yet.")}</li>}
         {d.payments.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-[15px]">
             <span className="w-24 text-ink-soft">{dateLabel(p.paid_on)}</span>
             <span className="font-semibold tabular-nums">{bdt(p.amount)}</span>
             <span className="text-ink-soft">{labelOf(METHODS, p.method)}</span>
             {Number(p.for_this_month) > 0 && Number(p.for_this_month) < Number(p.amount) && (
-              <span className="text-[13px] text-ink-faint">{bdt(p.for_this_month)} of it for this month</span>
+              <span className="text-[13px] text-ink-faint">{t('{amount} of it for this month', { amount: bdt(p.for_this_month) })}</span>
             )}
-            {p.edited_at && <span className="text-[13px] text-marigold-700">edited</span>}
+            {p.edited_at && <span className="text-[13px] text-marigold-700">{t("edited")}</span>}
             {canChange && (
               <span className="ml-auto flex gap-1.5">
                 <button className="btn-secondary px-2.5 py-1 text-sm" onClick={() => setModal({ edit: p })}>
-                  Edit
+                  {t("Edit")}
                 </button>
                 {p.status === 'verified' && (
                   <button className="btn-secondary px-2.5 py-1 text-sm text-flag-700 hover:bg-flag-50" onClick={() => setModal({ remove: p })}>
-                    Delete
+                    {t("Delete")}
                   </button>
                 )}
               </span>
@@ -190,7 +192,7 @@ function MonthPanel({ memberId, month, onChanged }) {
       )}
       {modal?.remove && (
         <ReasonModal
-          title={`Delete ${bdt(modal.remove.amount)} from ${d.member}?`}
+          title={t('Delete {amount} from {name}?', { amount: bdt(modal.remove.amount), name: d.member })}
           confirmLabel="Delete payment"
           onClose={() => setModal(null)}
           onSubmit={async (reason) => {

@@ -6,6 +6,7 @@ import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { dateTimeLabel } from '../utils/format'
 import { AddDocument } from './Documents'
+import { t } from '../i18n/index'
 
 export default function MeetingDetail() {
   const { id } = useParams()
@@ -32,7 +33,7 @@ export default function MeetingDetail() {
   return (
     <>
       <Link to="/meetings" className="text-sm text-brand-600 hover:underline">
-        ← All meetings
+        {t("← All meetings")}
       </Link>
       <PageHeader
         title={m.title}
@@ -44,7 +45,7 @@ export default function MeetingDetail() {
               className="btn-secondary"
               onClick={() => window.confirm('Cancel this meeting? Members will be notified.') && save(() => api.patch(`/api/meetings/${m.id}`, { status: 'cancelled' }), 'Meeting cancelled')}
             >
-              Cancel meeting
+              {t("Cancel meeting")}
             </button>
           )
         }
@@ -58,7 +59,7 @@ export default function MeetingDetail() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <div className="card">
-            <h2 className="mb-2 font-semibold">Agenda</h2>
+            <h2 className="mb-2 font-semibold">{t("Agenda")}</h2>
             <p className="whitespace-pre-wrap text-sm text-ink">{m.agenda || '—'}</p>
           </div>
 
@@ -71,7 +72,7 @@ export default function MeetingDetail() {
                 save(() => api.patch(`/api/meetings/${m.id}`, { minutes: f.minutes || null, decisions: f.decisions || null, status: f.status }), 'Minutes saved')
               }}
             >
-              <h2 className="mb-2 font-semibold">Minutes and decisions</h2>
+              <h2 className="mb-2 font-semibold">{t("Minutes and decisions")}</h2>
               <Field label="Minutes">
                 <textarea name="minutes" className="input" rows={6} defaultValue={m.minutes || ''} />
               </Field>
@@ -81,15 +82,15 @@ export default function MeetingDetail() {
               <Field label="Status">
                 <Select name="status" defaultValue={m.status === 'scheduled' ? 'held' : m.status} options={[['scheduled', 'Scheduled'], ['held', 'Held'], ['cancelled', 'Cancelled']]} />
               </Field>
-              <button className="btn-primary">Save minutes</button>
+              <button className="btn-primary">{t("Save minutes")}</button>
             </form>
           ) : (
             <div className="card">
-              <h2 className="mb-2 font-semibold">Minutes</h2>
-              <p className="whitespace-pre-wrap text-sm text-ink">{m.minutes || 'Not posted yet.'}</p>
+              <h2 className="mb-2 font-semibold">{t("Minutes")}</h2>
+              <p className="whitespace-pre-wrap text-sm text-ink">{m.minutes || t("Not posted yet.")}</p>
               {m.decisions && (
                 <>
-                  <h3 className="mb-1 mt-3 text-sm font-semibold">Decisions</h3>
+                  <h3 className="mb-1 mt-3 text-sm font-semibold">{t("Decisions")}</h3>
                   <p className="whitespace-pre-wrap text-sm text-ink">{m.decisions}</p>
                 </>
               )}
@@ -99,7 +100,7 @@ export default function MeetingDetail() {
 
         <div className="space-y-4">
           <div className="card">
-            <h2 className="mb-2 font-semibold">Attendance</h2>
+            <h2 className="mb-2 font-semibold">{t("Attendance")}</h2>
             <ul className="divide-y divide-brand-50 text-sm">
               {m.attendance.map((a) => (
                 <li key={a.member_id} className="flex items-center justify-between gap-2 py-1.5">
@@ -113,9 +114,9 @@ export default function MeetingDetail() {
                       }
                     >
                       <option value="">—</option>
-                      <option value="present">Present</option>
-                      <option value="absent">Absent</option>
-                      <option value="excused">Excused</option>
+                      <option value="present">{t("Present")}</option>
+                      <option value="absent">{t("Absent")}</option>
+                      <option value="excused">{t("Excused")}</option>
                     </select>
                   ) : (
                     <span className="text-xs text-ink-soft">{a.status || '—'}</span>
@@ -125,8 +126,8 @@ export default function MeetingDetail() {
             </ul>
           </div>
           <div className="card">
-            <h2 className="mb-2 font-semibold">Documents</h2>
-            {m.documents.length === 0 && <p className="text-sm text-ink-soft">None yet.</p>}
+            <h2 className="mb-2 font-semibold">{t("Documents")}</h2>
+            {m.documents.length === 0 && <p className="text-sm text-ink-soft">{t("None yet.")}</p>}
             <ul className="space-y-1 text-sm">
               {m.documents.map((d) => (
                 <li key={d.id}>
@@ -143,7 +144,7 @@ export default function MeetingDetail() {
               ))}
             </ul>
             <button className="btn-secondary mt-3 w-full" onClick={() => setAddingDoc(true)}>
-              Add document
+              {t("Add document")}
             </button>
           </div>
         </div>

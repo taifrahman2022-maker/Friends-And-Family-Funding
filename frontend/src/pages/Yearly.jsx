@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorBox, Loading, PageHeader, StatCard } from '../components/ui'
 import { useApi } from '../services/useApi'
-import { bdt } from '../utils/format'
+import { bdt, monthLabel } from '../utils/format'
+import { locale, t } from '../i18n/index'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const CELL = {
@@ -23,7 +24,7 @@ export default function Yearly() {
   return (
     <>
       <PageHeader
-        title={`${year} at a glance`}
+        title={t('{year} at a glance', { year: new Intl.NumberFormat(locale(), { useGrouping: false }).format(year) })}
         subtitle="Every member, every month. Booster months (June and November) are marked with a dot."
         actions={
           <div className="flex items-center gap-2">
@@ -43,7 +44,7 @@ export default function Yearly() {
         data && (
           <>
             <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard label={`Planned for ${year}`} value={bdt(data.totals.year_total)} />
+              <StatCard label={t('Planned for {year}', { year })} value={bdt(data.totals.year_total)} />
               <StatCard label="Due so far" value={bdt(data.totals.due_to_date)} />
               <StatCard label="Paid" value={bdt(data.totals.paid)} tone="good" />
               <StatCard label="Overdue now" value={bdt(data.totals.outstanding_to_date)} tone={Number(data.totals.outstanding_to_date) > 0 ? 'bad' : 'good'} />
@@ -53,16 +54,16 @@ export default function Yearly() {
               <table className="min-w-full border-separate" style={{ borderSpacing: '4px' }}>
                 <thead>
                   <tr>
-                    <th className="th sticky left-0 bg-white">Member</th>
+                    <th className="th sticky left-0 bg-white">{t("Member")}</th>
                     {MONTHS.map((m, i) => (
                       <th key={m} className="th text-center">
-                        {m}
+                        {monthLabel(`2026-${String(i + 1).padStart(2, '0')}`).split(' ')[0]}
                         {(i === 5 || i === 10) && <span className="ml-0.5 text-marigold-500">•</span>}
                       </th>
                     ))}
-                    <th className="th text-right">Paid</th>
-                    <th className="th text-right">Overdue</th>
-                    <th className="th text-right">Left this year</th>
+                    <th className="th text-right">{t("Paid")}</th>
+                    <th className="th text-right">{t("Overdue")}</th>
+                    <th className="th text-right">{t("Left this year")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -95,10 +96,10 @@ export default function Yearly() {
                     </tr>
                   ))}
                   <tr>
-                    <td className="td sticky left-0 bg-white text-sm text-ink-soft">Collected</td>
-                    {data.month_totals.map((t) => (
-                      <td key={t.month} className="px-1 py-2 text-center text-[13px] tabular-nums text-ink-soft">
-                        {Number(t.due) > 0 ? short(t.paid) : ''}
+                    <td className="td sticky left-0 bg-white text-sm text-ink-soft">{t("Collected")}</td>
+                    {data.month_totals.map((mt) => (
+                      <td key={mt.month} className="px-1 py-2 text-center text-[13px] tabular-nums text-ink-soft">
+                        {Number(mt.due) > 0 ? short(mt.paid) : ''}
                       </td>
                     ))}
                     <td colSpan={3} />
@@ -114,7 +115,7 @@ export default function Yearly() {
                 ['upcoming', 'Not due yet'],
               ].map(([k, l]) => (
                 <span key={k} className="flex items-center gap-1.5">
-                  <span className={`inline-block h-4 w-6 rounded ${CELL[k]}`} /> {l}
+                  <span className={`inline-block h-4 w-6 rounded ${CELL[k]}`} /> {t(l)}
                 </span>
               ))}
             </div>

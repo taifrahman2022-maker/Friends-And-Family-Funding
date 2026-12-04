@@ -6,6 +6,7 @@ import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, ROLE_LABELS, todayISO } from '../utils/format'
 import { assignableRoles } from './Admin'
+import { t } from '../i18n/index'
 
 export default function Members() {
   const { isAdmin } = useAuth()
@@ -18,7 +19,7 @@ export default function Members() {
       <PageHeader
         title="Members"
         subtitle="Everyone's standing is visible to all members. Amounts count verified payments only."
-        actions={isAdmin && <button className="btn-primary" onClick={() => setAdding(true)}>Add member</button>}
+        actions={isAdmin && <button className="btn-primary" onClick={() => setAdding(true)}>{t("Add member")}</button>}
       />
       <ErrorBox error={error} />
       {data && (
@@ -29,17 +30,17 @@ export default function Members() {
                 <Link to={`/members/${m.id}`} className="font-medium text-brand-600 hover:underline">
                   {m.full_name}
                 </Link>
-                {m.is_founding && <span className="ml-2 text-xs text-ink-faint">founding</span>}
+                {m.is_founding && <span className="ml-2 text-xs text-ink-faint">{t("founding")}</span>}
               </td>
               <td className="td">{dateLabel(m.joined_on)}</td>
               <td className="td tabular-nums">{bdt(m.summary.expected)}</td>
               <td className="td tabular-nums">{bdt(m.summary.paid)}</td>
               <td className="td tabular-nums">
-                {Number(m.summary.outstanding) > 0 ? <Badge kind="unpaid">{bdt(m.summary.outstanding)}</Badge> : <Badge kind="paid">Up to date</Badge>}
+                {Number(m.summary.outstanding) > 0 ? <Badge kind="unpaid">{bdt(m.summary.outstanding)}</Badge> : <Badge kind="paid">{t("Up to date")}</Badge>}
               </td>
               <td className="td tabular-nums">{Number(m.summary.credit) > 0 ? bdt(m.summary.credit) : '—'}</td>
               <td className="td tabular-nums">{m.summary.pending_count ? bdt(m.summary.pending_amount) : '—'}</td>
-              <td className="td">{m.has_login ? ROLE_LABELS[m.role] : <span className="text-ink-faint">No login</span>}</td>
+              <td className="td">{m.has_login ? ROLE_LABELS[m.role] : <span className="text-ink-faint">{t("No login")}</span>}</td>
             </tr>
           ))}
         </Table>
@@ -109,7 +110,7 @@ function AddMember({ onClose, onSaved }) {
           <input name="email" type="email" className="input" required={loginMode !== 'none'} />
         </Field>
         <label className="mb-3 flex items-center gap-2 text-sm">
-          <input type="checkbox" name="is_founding" defaultChecked /> Founding member
+          <input type="checkbox" name="is_founding" defaultChecked /> {t("Founding member")}
         </label>
         <Field label="Login account">
           <Select
@@ -134,9 +135,9 @@ function AddMember({ onClose, onSaved }) {
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save member</button>
+          <button className="btn-primary">{t("Save member")}</button>
         </div>
       </form>
     </Modal>

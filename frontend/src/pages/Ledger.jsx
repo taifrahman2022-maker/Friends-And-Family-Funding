@@ -4,6 +4,7 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { ACCOUNTS, bdt, dateLabel, labelOf, todayISO } from '../utils/format'
+import { t } from '../i18n/index'
 
 const TYPES = [
   ['', 'All types'],
@@ -33,10 +34,10 @@ export default function Ledger() {
           isFinance && (
             <>
               <button className="btn-secondary" onClick={() => setModal('transfer')}>
-                Move between accounts
+                {t("Move between accounts")}
               </button>
               <button className="btn-primary" onClick={() => setModal('entry')}>
-                New entry
+                {t("New entry")}
               </button>
             </>
           )
@@ -44,7 +45,7 @@ export default function Ledger() {
       />
       {data && (
         <div className="mb-4 flex flex-wrap gap-2 text-sm">
-          <span className="rounded-lg bg-brand-600 px-3 py-1.5 font-semibold text-white">Total {bdt(data.balances.total)}</span>
+          <span className="rounded-lg bg-brand-600 px-3 py-1.5 font-semibold text-white">{t("Total")}{' '} {bdt(data.balances.total)}</span>
           {Object.entries(data.balances.by_account)
             .filter(([, v]) => Number(v) !== 0)
             .map(([k, v]) => (
@@ -62,27 +63,27 @@ export default function Ledger() {
         <Loading />
       ) : (
         <Table head={['Date', 'Reference', 'Type', 'Account', 'Description', 'In', 'Out', '']} empty="No ledger entries.">
-          {(data?.transactions || []).map((t) => (
-            <tr key={t.id} className={t.is_reversed ? 'text-ink-faint' : ''}>
-              <td className="td">{dateLabel(t.txn_date)}</td>
-              <td className="td font-mono text-xs">{t.reference}</td>
+          {(data?.transactions || []).map((tx) => (
+            <tr key={tx.id} className={tx.is_reversed ? 'text-ink-faint' : ''}>
+              <td className="td">{dateLabel(tx.txn_date)}</td>
+              <td className="td font-mono text-xs">{tx.reference}</td>
               <td className="td">
-                <Badge kind={t.txn_type === 'reversal' ? 'reversed' : undefined}>{t.txn_type}</Badge>
+                <Badge kind={tx.txn_type === 'reversal' ? 'reversed' : undefined}>{tx.txn_type}</Badge>
               </td>
-              <td className="td">{labelOf(ACCOUNTS, t.account)}</td>
-              <td className="td max-w-sm truncate" title={t.description}>
-                {t.description}
+              <td className="td">{labelOf(ACCOUNTS, tx.account)}</td>
+              <td className="td max-w-sm truncate" title={tx.description}>
+                {tx.description}
               </td>
-              <td className="td tabular-nums text-brand-600">{t.direction === 'in' ? bdt(t.amount) : ''}</td>
-              <td className="td tabular-nums text-flag-700">{t.direction === 'out' ? bdt(t.amount) : ''}</td>
+              <td className="td tabular-nums text-brand-600">{tx.direction === 'in' ? bdt(tx.amount) : ''}</td>
+              <td className="td tabular-nums text-flag-700">{tx.direction === 'out' ? bdt(tx.amount) : ''}</td>
               <td className="td text-right">
-                {t.is_reversed ? (
-                  <span className="text-xs">reversed</span>
+                {tx.is_reversed ? (
+                  <span className="text-xs">{t("reversed")}</span>
                 ) : (
                   isFinance &&
-                  !['reversal', 'contribution'].includes(t.txn_type) && (
-                    <button className="btn-secondary px-2 py-1" onClick={() => setReversing(t)}>
-                      Reverse
+                  !['reversal', 'contribution'].includes(tx.txn_type) && (
+                    <button className="btn-secondary px-2 py-1" onClick={() => setReversing(tx)}>
+                      {t("Reverse")}
                     </button>
                   )
                 )}
@@ -193,9 +194,9 @@ function EntryModal({ kind, onClose, onSaved }) {
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="btn-primary">Save</button>
+          <button className="btn-primary">{t("Save")}</button>
         </div>
       </form>
     </Modal>

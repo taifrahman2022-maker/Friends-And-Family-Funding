@@ -7,9 +7,12 @@ import RecordPayment from '../components/RecordPayment'
 import { Badge, ErrorBox, Loading, Modal, PageHeader, ReasonModal } from '../components/ui'
 import { api } from '../services/api'
 import { useAuth } from '../services/auth'
+import { usePrefs } from '../services/prefs'
 import { useApi } from '../services/useApi'
-import { bdt, dateLabel, labelOf, METHODS, monthLabel } from '../utils/format'
+import { bdt, dateLabel, labelOf, METHODS, monthLabel, num } from '../utils/format'
 import ImportPayments from './ImportPayments'
+import { t } from '../i18n/index'
+import { tr } from '../i18n/tr'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -23,6 +26,7 @@ const METHOD_TINT = {
 // Everyone can look; the accountant and Admins can also record, correct and delete.
 export default function Payments() {
   const { user, isFinance, canReceive, canRecord } = useAuth()
+  const { isDark } = usePrefs()
   const [params, setParams] = useSearchParams()
   const months = useApi('/api/payments/months')
   const list = months.data || []
@@ -52,11 +56,11 @@ export default function Payments() {
   const chart = {
     labels: list.map((m) => monthLabel(m.month).replace(' 20', " '")),
     datasets: [
-      { label: 'Expected', data: list.map((m) => Number(m.expected)), backgroundColor: '#D5E8DD', borderRadius: 4 },
+      { label: t('Expected'), data: list.map((m) => Number(m.expected)), backgroundColor: isDark ? '#2E4A3C' : '#D5E8DD', borderRadius: 4 },
       {
-        label: 'Received',
+        label: t('Received'),
         data: list.map((m) => Number(m.received)),
-        backgroundColor: list.map((m) => (m.month === month ? '#E3A13A' : '#145E42')),
+        backgroundColor: list.map((m) => (m.month === month ? '#E3A13A' : isDark ? '#3F8F6A' : '#145E42')),
         borderRadius: 4,
       },
     ],
@@ -75,12 +79,12 @@ export default function Payments() {
           <>
             {isFinance && (
               <button className="btn-secondary" onClick={() => setModal('import')}>
-                Import past payments
+                {t("Import past payments")}
               </button>
             )}
             {canRecord && (
               <button className="btn-primary" onClick={() => setModal('record')}>
-                Receive money
+                {t("Receive money")}
               </button>
             )}
           </>
@@ -108,7 +112,7 @@ export default function Payments() {
               }}
             />
           </div>
-          <p className="mt-2 text-center text-[13px] text-ink-faint">All members. Tap a month's bar to list its payments below.</p>
+          <p className="mt-2 text-center text-[13px] text-ink-faint">{t("All members. Tap a month's bar to list its payments below.")}</p>
         </div>
       )}
 
@@ -131,8 +135,8 @@ export default function Payments() {
           </div>
           {info && (
             <p className="text-[15px] text-ink-soft">
-              <b className="text-brand-700">{bdt(info.received)}</b> received in {monthLabel(month)} from {info.payments} payment
-              {info.payments === 1 ? '' : 's'}. {Number(info.expected) > 0 && <>Expected for the month: {bdt(info.expected)}.</>}
+              {tr('{amount} received in {month} from {n} payment(s).', { amount: <b className="text-brand-700">{bdt(info.received)}</b>, month: monthLabel(month), n: info.payments })}{' '}
+              {Number(info.expected) > 0 && t('Expected for the month: {amount}.', { amount: bdt(info.expected) })}
             </p>
           )}
         </div>
@@ -145,10 +149,10 @@ export default function Payments() {
           <ul className="divide-y divide-brand-50 overflow-hidden rounded-xl border border-brand-100 bg-white shadow-card">
             {history.data.payments.length === 0 && (
               <li className="p-8 text-center text-ink-faint">
-                No payments recorded in {monthLabel(month)}.{' '}
+                {t('No payments recorded in {month}.', { month: monthLabel(month) })}{' '}
                 {canRecord && (
                   <button className="text-brand-600 underline" onClick={() => setModal('record')}>
-                    Receive money
+                    {t("Receive money")}
                   </button>
                 )}
               </li>
@@ -159,7 +163,7 @@ export default function Payments() {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                   <div className="w-16 shrink-0 text-center">
-                    <div className="text-xl font-bold leading-none text-brand-800">{p.paid_on.slice(8, 10)}</div>
+                    <div className="text-xl font-bold leading-none text-brand-800">{num(p.paid_on.slice(8, 10))}</div>
                     <div className="text-[13px] text-ink-faint">{monthLabel(p.paid_on.slice(0, 7)).split(' ')[0]}</div>
                   </div>
                   <div className="min-w-0 flex-1">
@@ -169,38 +173,38 @@ export default function Payments() {
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
                       <span className={`rounded-full px-2 py-0.5 font-semibold ${METHOD_TINT[p.method] || 'bg-slate-100'}`}>{labelOf(METHODS, p.method)}</span>
                       {p.reference && <span className="font-mono">{p.reference}</span>}
-                      {p.allocations.length > 0 && <span>for {p.allocations.map((a) => monthLabel(a.period)).join(', ')}</span>}
-                      {p.status === 'pending' && <Badge kind="pending">waiting for check</Badge>}
-                      {p.edited_at && <span className="text-marigold-700">edited {dateLabel(p.edited_at)}</span>}
+                      {p.allocations.length > 0 && <span>{t('for {months}', { months: p.allocations.map((a) => monthLabel(a.period)).join(', ') })}</span>}
+                      {p.status === 'pending' && <Badge kind="pending">{t("waiting for check")}</Badge>}
+                      {p.edited_at && <span className="text-marigold-700">{t('edited {date}', { date: dateLabel(p.edited_at) })}</span>}
                     </div>
                   </div>
                   <div className="text-right text-lg font-bold tabular-nums text-ink">{bdt(p.amount)}</div>
                   <div className="flex w-full flex-wrap justify-end gap-1.5 sm:w-auto">
                     {p.receipt_document_id ? (
                       <button className="btn-secondary px-2.5 py-1 text-sm" onClick={() => setModal({ photo: p })}>
-                        Photo
+                        {t("Photo")}
                       </button>
                     ) : (
-                      p.has_receipt && <span className="self-center text-[13px] text-ink-faint">photo on file</span>
+                      p.has_receipt && <span className="self-center text-[13px] text-ink-faint">{t("photo on file")}</span>
                     )}
                     {canReceive && p.status === 'pending' && !own && (
                       <>
                         <button className="btn-primary px-2.5 py-1 text-sm" onClick={() => act(() => api.post(`/api/payments/${p.id}/verify`))}>
-                          Verify
+                          {t("Verify")}
                         </button>
                         <button className="btn-secondary px-2.5 py-1 text-sm" onClick={() => setModal({ reject: p })}>
-                          Reject
+                          {t("Reject")}
                         </button>
                       </>
                     )}
                     {canChange && (
                       <>
                         <button className="btn-secondary px-2.5 py-1 text-sm" onClick={() => setModal({ edit: p })}>
-                          Edit
+                          {t("Edit")}
                         </button>
                         {p.status === 'verified' && (
                           <button className="btn-secondary px-2.5 py-1 text-sm text-flag-700 hover:bg-flag-50" onClick={() => setModal({ remove: p })}>
-                            Delete
+                            {t("Delete")}
                           </button>
                         )}
                       </>
@@ -236,7 +240,7 @@ export default function Payments() {
       {modal?.photo && <ReceiptViewer payment={modal.photo} onClose={() => setModal(null)} />}
       {modal?.remove && (
         <ReasonModal
-          title={`Delete ${bdt(modal.remove.amount)} from ${modal.remove.member_name}?`}
+          title={t('Delete {amount} from {name}?', { amount: bdt(modal.remove.amount), name: modal.remove.member_name })}
           confirmLabel="Delete payment"
           onClose={() => setModal(null)}
           onSubmit={async (reason) => {
@@ -247,7 +251,7 @@ export default function Payments() {
       )}
       {modal?.reject && (
         <ReasonModal
-          title={`Reject payment from ${modal.reject.member_name}`}
+          title={t('Reject payment from {name}', { name: modal.reject.member_name })}
           confirmLabel="Reject"
           onClose={() => setModal(null)}
           onSubmit={async (reason) => {

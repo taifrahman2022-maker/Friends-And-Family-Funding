@@ -6,6 +6,7 @@ import { api } from '../services/api'
 import { useAuth } from '../services/auth'
 import { useApi } from '../services/useApi'
 import { bdt, dateLabel, labelOf, METHODS, monthLabel } from '../utils/format'
+import { t } from '../i18n/index'
 
 export default function MemberDetail() {
   const { id } = useParams()
@@ -45,7 +46,7 @@ export default function MemberDetail() {
   return (
     <>
       <Link to="/members" className="text-sm text-brand-600 hover:underline">
-        ← All members
+        {t("← All members")}
       </Link>
       <PageHeader
         title={m.full_name}
@@ -55,16 +56,16 @@ export default function MemberDetail() {
             <>
               {!m.has_login && (
                 <button className="btn-secondary" onClick={invite}>
-                  Create invite link
+                  {t("Create invite link")}
                 </button>
               )}
               {m.has_login && m.user_id && m.user_id !== user.id && (
                 <button className="btn-secondary" onClick={() => setChangingPw(true)}>
-                  Change password
+                  {t("Change password")}
                 </button>
               )}
               <button className="btn-secondary" onClick={toggleStatus}>
-                {m.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                {m.status === 'active' ? t("Deactivate") : t("Reactivate")}
               </button>
             </>
           )
@@ -73,9 +74,9 @@ export default function MemberDetail() {
       <ErrorBox error={actionError} />
 
       <div className="mb-3 flex items-center gap-2 text-sm">
-        <span className="text-ink-soft">Show</span>
+        <span className="text-ink-soft">{t("Show")}</span>
         <select className="input w-auto" value={year} onChange={(e) => setYear(e.target.value)}>
-          <option value="">All years</option>
+          <option value="">{t("All years")}</option>
           {years.map((y) => (
             <option key={y} value={y}>
               {y}
@@ -95,13 +96,13 @@ export default function MemberDetail() {
         />
       </div>
 
-      <h2 className="mb-2 mt-6 font-semibold">Monthly dues</h2>
+      <h2 className="mb-2 mt-6 font-semibold">{t("Monthly dues")}</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {s.months.map((x) => (
           <div key={x.period} className="rounded-lg border border-brand-100 bg-white p-2 text-sm">
             <div className="flex items-center justify-between">
               <span className="font-medium">{monthLabel(x.period)}</span>
-              {x.kind === 'booster' && <Badge kind="booster">Booster</Badge>}
+              {x.kind === 'booster' && <Badge kind="booster">{t("Booster")}</Badge>}
             </div>
             <div className="mt-1 tabular-nums text-ink-soft">
               {bdt(x.paid)} / {bdt(x.amount_due)}
@@ -113,7 +114,7 @@ export default function MemberDetail() {
         ))}
       </div>
 
-      <h2 className="mb-2 mt-6 font-semibold">Payment history</h2>
+      <h2 className="mb-2 mt-6 font-semibold">{t("Payment history")}</h2>
       <Table head={['Paid on', 'Amount', 'Method', 'Reference', 'Status', 'Covers']} empty="No payments yet.">
         {m.payments.map((p) => (
           <tr key={p.id}>

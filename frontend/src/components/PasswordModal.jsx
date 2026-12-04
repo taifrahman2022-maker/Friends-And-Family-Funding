@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../services/api'
 import { ErrorBox, Field, Modal } from './ui'
+import { t } from '../i18n/index'
 
 // Easy to read out over the phone: no 0/O or 1/l look-alikes.
 export function suggestPassword() {
@@ -26,14 +27,14 @@ export function PasswordFields({ value, onChange, confirm, onConfirm, show, onSh
             required
           />
           <button type="button" className="btn-secondary shrink-0 px-3" onClick={() => onShow(!show)}>
-            {show ? 'Hide' : 'Show'}
+            {show ? t("Hide") : t("Show")}
           </button>
         </div>
       </Field>
       <Field label="Type it again">
         <input className="input font-mono" type={show ? 'text' : 'password'} value={confirm} onChange={(e) => onConfirm(e.target.value)} autoComplete="new-password" required />
       </Field>
-      {confirm && value !== confirm && <p className="-mt-2 mb-3 text-sm text-flag-700">The two passwords don't match yet.</p>}
+      {confirm && value !== confirm && <p className="-mt-2 mb-3 text-sm text-flag-700">{t("The two passwords don't match yet.")}</p>}
     </>
   )
 }
@@ -68,25 +69,25 @@ export default function PasswordModal({ userId, name, email, onClose, onSaved })
       {done ? (
         <>
           <p className="mb-3 text-[15px] text-ink-soft">
-            Password changed. {name} has been signed out on every device. Send them the new password privately, for example on WhatsApp:
+            {t("Password changed.")}{' '} {name} {t("has been signed out on every device. Send them the new password privately, for example on WhatsApp:")}
           </p>
           <div className="mb-4 rounded-lg bg-brand-50 p-3 font-mono text-[15px]">
-            <div>Login: {email}</div>
-            <div>Password: {pw}</div>
+            <div>{t("Login:")}{' '} {email}</div>
+            <div>{t("Password:")}{' '} {pw}</div>
           </div>
           <div className="flex justify-end gap-2">
             <button className="btn-secondary" onClick={() => navigator.clipboard?.writeText(`Login: ${email}\nPassword: ${pw}`)}>
-              Copy
+              {t("Copy")}
             </button>
             <button className="btn-primary" onClick={onClose}>
-              Done
+              {t("Done")}
             </button>
           </div>
         </>
       ) : (
         <form onSubmit={save}>
           <ErrorBox error={error} />
-          <p className="mb-3 text-sm text-ink-soft">Login email: {email}</p>
+          <p className="mb-3 text-sm text-ink-soft">{t("Login email:")}{' '} {email}</p>
           <PasswordFields value={pw} onChange={setPw} confirm={confirm} onConfirm={setConfirm} show={show} onShow={setShow} />
           <button
             type="button"
@@ -98,14 +99,14 @@ export default function PasswordModal({ userId, name, email, onClose, onSaved })
               setShow(true)
             }}
           >
-            Suggest a strong password
+            {t("Suggest a strong password")}
           </button>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button className="btn-primary" disabled={busy || pw.length < 10 || pw !== confirm}>
-              {busy ? 'Saving…' : 'Change password'}
+              {busy ? t("Saving…") : t("Change password")}
             </button>
           </div>
         </form>
