@@ -38,6 +38,16 @@ async function request(method, path, body) {
   return data
 }
 
+// The free server sleeps after 15 quiet minutes and takes about a minute to start.
+// Calling this as soon as the site opens starts it while the person is still typing.
+let wakePromise = null
+export function wakeServer() {
+  if (!wakePromise) {
+    wakePromise = fetch(`${BASE}/api/health`, { cache: 'no-store' }).catch(() => null)
+  }
+  return wakePromise
+}
+
 export const api = {
   get: (p) => request('GET', p),
   post: (p, b = {}) => request('POST', p, b),

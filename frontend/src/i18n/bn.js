@@ -619,6 +619,9 @@ const bn = {
   "← All members": "← সব সদস্য",
   "← All proposals": "← সব প্রস্তাব",
   "Collection": "আদায়",
+  'Starting the server…': 'সার্ভার চালু হচ্ছে…',
+  'The server is waking up after a quiet spell. This can take up to a minute; it is quick after that.':
+    'কিছুক্ষণ ব্যবহার না হওয়ায় সার্ভার ঘুমিয়ে ছিল, এখন চালু হচ্ছে। এতে এক মিনিট পর্যন্ত লাগতে পারে; এরপর দ্রুত চলবে।',
 }
 
 export default bn

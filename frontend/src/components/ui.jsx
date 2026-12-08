@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { t } from '../i18n/index'
+import useSlow from '../services/useSlow'
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
@@ -57,8 +58,16 @@ export function Badge({ children, kind }) {
 }
 
 export function Loading() {
-  return <div className="py-10 text-center text-sm text-ink-faint">{t('Loading…')}</div>
+  const slow = useSlow(true, 4000)
+  return (
+    <div className="py-10 text-center text-sm text-ink-faint" role="status">
+      {t('Loading…')}
+      {slow && <p className="mx-auto mt-2 max-w-xs">{t(WAKE_NOTE)}</p>}
+    </div>
+  )
 }
+
+export const WAKE_NOTE = 'The server is waking up after a quiet spell. This can take up to a minute; it is quick after that.'
 
 export function ErrorBox({ error }) {
   if (!error) return null
